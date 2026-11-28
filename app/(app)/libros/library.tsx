@@ -448,7 +448,8 @@ function Resultados({
     <div className="bg-card border-line flex flex-col overflow-hidden rounded-lg border">
       {corta ? (
         <p className="text-footnote text-ink-soft px-4 py-3">
-          Escribí al menos tres letras.
+          Escribí al menos tres letras. Podés sumar la editorial: “la odisea blackie
+          books”.
         </p>
       ) : buscando ? (
         <p className="text-footnote text-ink-soft px-4 py-3">Buscando…</p>
@@ -475,7 +476,7 @@ function Resultados({
                 <span className="min-w-0 flex-1">
                   <span className="text-subhead block truncate">{r.title}</span>
                   <span className="text-footnote text-ink-soft block truncate">
-                    {[r.author, r.year].filter(Boolean).join(" · ") || "Sin datos"}
+                    {[r.author, r.year, r.publisher].filter(Boolean).join(" · ") || "Sin datos"}
                   </span>
                 </span>
                 {repetido ? (
