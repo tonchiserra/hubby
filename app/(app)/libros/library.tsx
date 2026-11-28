@@ -30,7 +30,7 @@ import {
   type FiltroValoracion,
   type Orden,
 } from "./grid";
-import { searchBooks, type BookResult } from "./open-library";
+import { searchBooks, type BookResult } from "./book-search";
 
 /** Lo que se espera a que dejes de escribir antes de consultar. */
 const DEBOUNCE_MS = 400;
@@ -458,7 +458,7 @@ function Resultados({
             const repetido = yaEsta(r.title);
             return (
               <button
-                key={r.olid}
+                key={r.id}
                 type="button"
                 disabled={repetido}
                 onClick={() => onElegir(r)}
@@ -487,7 +487,7 @@ function Resultados({
             );
           })}
 
-          {/* Plan B: si Open Library no devuelve nada -o está caída- el libro se
+          {/* Plan B: si los catálogos no devuelven nada -o están caídos- el libro se
               carga igual, solo con el título. Nunca queda bloqueado. */}
           <button
             type="button"

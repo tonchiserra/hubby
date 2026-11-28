@@ -35,8 +35,10 @@ const csp = [
   [
     "connect-src 'self'",
     supabase,
-    // La búsqueda de libros pega directo desde el navegador.
+    // La búsqueda de libros pega directo desde el navegador, a los dos
+    // catálogos (ver app/(app)/libros/book-search.ts).
     "https://openlibrary.org",
+    "https://itunes.apple.com",
     // El recargado en caliente de Next habla por websocket.
     dev ? "ws:" : "",
   ]

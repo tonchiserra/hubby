@@ -10,7 +10,7 @@ Es una app de una sola persona: no hay equipos ni compartir. Cada tabla lleva
 | Módulo           | Ruta            | Qué guarda                                                       |
 | ---------------- | --------------- | ---------------------------------------------------------------- |
 | **Supermercado** | `/supermercado` | Inventario de casa. Lo que se terminó *es* la lista de compras.   |
-| **Libros**       | `/libros`       | Leídos, en curso y por leer. Portadas y datos de Open Library.    |
+| **Libros**       | `/libros`       | Leídos, en curso y por leer. Portadas y datos de Open Library y Apple Books.    |
 | **Deseos**       | `/deseos`       | Lo que te querés comprar, con precio y link a dónde.              |
 | **Tareas**       | `/tareas`       | Listas que se repiten: cada una vuelve a pendiente el día que le toca. |
 | **Ajustes**      | `/ajustes`      | Sesión, tema y cerrar sesión. No es un módulo, es configuración.  |
