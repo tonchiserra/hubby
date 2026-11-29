@@ -23,6 +23,8 @@ const SIN_CHIP: Record<string, string> = {
   "components/ui/sheet.tsx:XIcon": "afordancia de cierre de la hoja",
   "app/(app)/deseos/wishlist.tsx:ArrowSquareOutIcon": "afordancia de navegación, sale de la app",
   "components/ui/select-pill.tsx:CaretDownIcon": "afordancia del control: abre el selector",
+  "app/(app)/calendario/calendar.tsx:CaretLeftIcon": "afordancia de navegación: mes o año anterior",
+  "app/(app)/calendario/calendar.tsx:CaretRightIcon": "afordancia de navegación: mes o año siguiente",
 
   // Íconos que son el dato o el estado de su propio control.
   "components/ui/star-rating.tsx:StarIcon": "las estrellas son el dato",
@@ -53,6 +55,9 @@ const SIN_CHIP: Record<string, string> = {
     "va adentro de un botón",
   "app/(app)/libros/library.tsx:PlusIcon": "va adentro de un botón",
   "app/(app)/deseos/wishlist.tsx:PlusCircleIcon": "va adentro de un botón",
+  "app/(app)/calendario/calendar.tsx:PlusIcon": "va adentro de un botón",
+  "app/(app)/calendario/event-sheet.tsx:PlusIcon": "va adentro de un botón",
+  "app/(app)/calendario/event-sheet.tsx:TrashIcon": "va adentro de un botón destructivo",
   "app/login/login-form.tsx:SignInIcon": "va adentro de un botón",
   "app/(app)/ajustes/page.tsx:SignOutIcon": "va adentro de un botón destructivo",
 

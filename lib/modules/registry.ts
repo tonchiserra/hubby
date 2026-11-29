@@ -1,6 +1,7 @@
 import {
   BasketIcon,
   BookOpenIcon,
+  CalendarBlankIcon,
   HeartIcon,
   ListChecksIcon,
 } from "@/components/ui/icons";
@@ -45,6 +46,14 @@ export const MODULES: ModuleDefinition[] = [
     icon: ListChecksIcon,
     description:
       "Listas que se repiten. Cada una vuelve a pendiente el día que le toca.",
+  },
+  {
+    id: "calendar_event",
+    slug: "calendario",
+    label: "Calendario",
+    icon: CalendarBlankIcon,
+    description:
+      "El año de un vistazo: feriados, viajes, vacaciones posibles y fechas para no olvidar.",
   },
 ];
 

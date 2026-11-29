@@ -191,6 +191,35 @@ export type Database = {
           },
         ];
       };
+      calendar_events: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          kind: EventKind;
+          /** Fecha local `YYYY-MM-DD`, inclusiva. */
+          starts_on: string;
+          /** Fecha local `YYYY-MM-DD`, inclusiva: un evento de un día la repite. */
+          ends_on: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          /** Lo genera el cliente: así la fila optimista y la real son la misma. */
+          id?: string;
+          title: string;
+          kind?: EventKind;
+          starts_on: string;
+          ends_on: string;
+        };
+        Update: {
+          title?: string;
+          kind?: EventKind;
+          starts_on?: string;
+          ends_on?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<never, never>;
     Functions: {
@@ -232,11 +261,19 @@ export type WishStatus = "quiero" | "proximo" | "comprado";
  */
 export type ResetKind = "nunca" | "semanal" | "mensual" | "anual";
 
+/**
+ * Qué es una fecha del calendario. 'confirmado' y 'posible' son los dos estados
+ * de un plan; 'libre' y 'feriado' son días que no se trabaja; 'nota' es una
+ * fecha para tener presente, sin plan detrás.
+ */
+export type EventKind = "confirmado" | "posible" | "libre" | "feriado" | "nota";
+
 export type GroceryItem = Database["public"]["Tables"]["grocery_items"]["Row"];
 export type Book = Database["public"]["Tables"]["books"]["Row"];
 export type Wish = Database["public"]["Tables"]["wishes"]["Row"];
 export type TaskList = Database["public"]["Tables"]["task_lists"]["Row"];
 export type Task = Database["public"]["Tables"]["tasks"]["Row"];
+export type CalendarEvent = Database["public"]["Tables"]["calendar_events"]["Row"];
 
 /**
  * Lo que devuelve `panel_resumen()`: números y nombres, nada interpretado.

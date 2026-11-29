@@ -78,6 +78,7 @@ export const StarIcon = make(
   <path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.5Z" />,
   <path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.5Z" fill="currentColor" />
 );
+export const CalendarBlankIcon = make("CalendarBlankIcon", <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-11ZM4 10h16M8.5 3v4m7-4v4" />);
 export const ListChecksIcon = make("ListChecksIcon", <path d="M11 6h9M11 12h9M11 18h9M3.5 6l1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5" />);
 export const HeartIcon = make(
   "HeartIcon",
@@ -107,6 +108,7 @@ export const EyeIcon = make(
 );
 export const CheckIcon = make("CheckIcon", <path d="M5 12.5l4.5 4.5L19 7.5" />);
 export const CaretRightIcon = make("CaretRightIcon", <path d="M9 6l6 6-6 6" />);
+export const CaretLeftIcon = make("CaretLeftIcon", <path d="M15 6l-6 6 6 6" />);
 export const CaretDownIcon = make("CaretDownIcon", <path d="M6 9l6 6 6-6" />);
 export const ArrowUpRightIcon = make("ArrowUpRightIcon", <path d="M7 17 17 7m0 0H9m8 0v8" />);
 export const ArrowSquareOutIcon = make("ArrowSquareOutIcon", <path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);

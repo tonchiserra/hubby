@@ -3,6 +3,7 @@ import { getGrocerySummary } from "@/app/(app)/supermercado/summary";
 import { getBooksSummary } from "@/app/(app)/libros/summary";
 import { getWishesSummary } from "@/app/(app)/deseos/summary";
 import { getTasksSummary } from "@/app/(app)/tareas/summary";
+import { getCalendarSummary } from "@/app/(app)/calendario/summary";
 import type { ModuleSummary } from "./summary";
 
 /**
@@ -19,4 +20,5 @@ export const MODULE_SUMMARIES: Record<string, () => Promise<ModuleSummary>> = {
   book: getBooksSummary,
   wish: getWishesSummary,
   task_list: getTasksSummary,
+  calendar_event: getCalendarSummary,
 };

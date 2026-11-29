@@ -525,6 +525,67 @@
   }
 }
 
+/* Barras del calendario. Una barra nueva se pinta de arriba hacia abajo, como
+   cuando se marcaba un rango en la planilla; una que se va se desvanece en su
+   lugar. Las que cambian de fechas o de profundidad viajan: top, height y los
+   costados son transiciones y no saltos. */
+.barra {
+  transition:
+    top var(--t-panel) var(--ease-out-kit),
+    height var(--t-panel) var(--ease-out-kit),
+    left var(--t-panel) var(--ease-out-kit),
+    right var(--t-panel) var(--ease-out-kit),
+    background-color var(--t-base),
+    border-color var(--t-base),
+    color var(--t-base),
+    opacity var(--t-base);
+}
+.barra[data-enter] {
+  animation: barra-in 0.45s var(--ease-out-kit) both;
+}
+.barra[data-leaving] {
+  animation: barra-out 0.24s var(--ease-out-kit) forwards;
+}
+@keyframes barra-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.3;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes barra-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* En el teléfono se ve un mes por vez: el que entra llega desde el lado hacia
+   el que se avanzó. Vuelve a correr solo porque el mes pasa de display:none a
+   visible; en escritorio están todos a la vista y no se anima nada. */
+@media (width < 48rem) {
+  [data-dir="next"] > .mes[data-activo] {
+    animation: mes-desde-derecha 0.38s var(--ease-out-kit) both;
+  }
+  [data-dir="prev"] > .mes[data-activo] {
+    animation: mes-desde-izquierda 0.38s var(--ease-out-kit) both;
+  }
+}
+@keyframes mes-desde-derecha {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+@keyframes mes-desde-izquierda {
+  from {
+    opacity: 0;
+    translate: -28px 0;
+  }
+}
+
 /* Acordeones nativos: abren y cierran con su altura. */
 details::details-content {
   block-size: 0;

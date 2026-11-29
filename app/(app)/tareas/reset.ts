@@ -14,15 +14,9 @@ import type { ResetKind } from "@/lib/supabase/types";
  * `"2026-09-01" > "2026-08-31"` funciona tal cual al estar en ISO con ceros.
  */
 
-/**
- * La zona horaria de la app. hubby es de una sola persona, así que hay una sola
- * zona y no hace falta guardarla por usuario.
- *
- * Importa más de lo que parece: sin esto, "el 1 de cada mes" se dispararía a
- * las 21:00 del último día del mes anterior, que es cuando cambia la fecha en
- * UTC. Las tildes se borrarían la noche anterior.
- */
-export const TZ = "America/Argentina/Buenos_Aires";
+// Viven en lib/ desde que el calendario también necesita saber qué día es hoy.
+// Se reexportan para que quien ya los importaba de acá no tenga que cambiar.
+export { TZ, hoyLocal } from "@/lib/fecha";
 
 export type ResetRule = {
   reset_kind: ResetKind;
@@ -35,21 +29,6 @@ const fecha = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
 /** Día 0 del mes siguiente es el último del mes pedido. `m` es 1-based. */
 const diasDelMes = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-
-/** Qué día es hoy acá, sin importar dónde corra el servidor. */
-export function hoyLocal(ahora: Date): string {
-  const partes = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(ahora);
-
-  const parte = (tipo: "year" | "month" | "day") =>
-    partes.find((p) => p.type === tipo)?.value ?? "";
-
-  return `${parte("year")}-${parte("month")}-${parte("day")}`;
-}
 
 /**
  * La última vez que la regla se cumplió, en o antes de `hoy`. `null` si la
