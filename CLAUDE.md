@@ -51,7 +51,7 @@ derivan de ese array. El `id` de cada módulo es el nombre de su tabla en singul
 
 ### Anatomía de un módulo
 
-Los cuatro módulos siguen la misma forma en `app/(app)/<slug>/`:
+Los cinco módulos siguen la misma forma en `app/(app)/<slug>/`:
 
 | Archivo        | Qué es                                                            |
 | -------------- | ----------------------------------------------------------------- |
@@ -89,6 +89,11 @@ la tarjeta en "No se pudo cargar".
   RLS con política de dueño para `authenticated`, índice que cubra el acceso real de la
   pantalla, trigger `set_updated_at`, e índice único sobre `lower(trim(nombre))` donde no
   se quieran repetidos.
+- **Toda tabla nueva lleva `grant select, insert, update, delete … to authenticated`** (y
+  toda función que se llame por RPC, su `grant execute`). Las versiones nuevas de Supabase
+  ya no los dan por defecto: sin el grant, RLS deja pasar y PostgREST igual responde
+  "permission denied", y la tarjeta queda en "No se pudo cargar". `calendar_events` fue
+  la primera tabla creada en "Hubby SP" después de la mudanza.
 
 ### Infraestructura
 
@@ -102,10 +107,29 @@ El servidor lee la sesión con `getClaims()` (`lib/supabase/server.ts` y `proxy.
 `getUser()`: el proyecto firma con ES256 y los claims se verifican localmente, sin ir al servidor
 de Auth.
 
+### Calendario
+
+- Los feriados nacionales no se guardan: `app/(app)/calendario/feriados.ts` los pide a
+  ArgentinaDatos con `next: { revalidate }` de una semana y un timeout de 3 s, porque el
+  panel espera todos los resúmenes y un servicio colgado no puede dejar la home en blanco.
+  Si falla, el calendario se ve sin ellos y lo avisa. Un 404 es un año sin decretar, no
+  una falla.
+- La lógica de la planilla es pura y está en `grilla.ts` (qué día es no laborable, en qué
+  carril va cada barra, cuánto texto entra) y `fechas.ts`. Las fechas son texto
+  `YYYY-MM-DD` y las cuentas pasan por `Date.UTC`, nunca por la hora local del navegador.
+- El `id` de un evento nuevo lo genera el cliente: así la barra optimista y la fila que
+  vuelve de la base son la misma y no sale una para entrar la otra.
+- Son 365 botones: `MonthColumn` y cada fila están memorizadas y las filas se comparan por
+  valor. Pasarles una función nueva o un objeto nuevo en cada render vuelve a pintar el año
+  entero (en dev, ~250 ms por guardado).
+- Los breakpoints arbitrarios van en `rem` (`min-[87.5rem]:`), no en `px`: Tailwind ordena
+  por valor dentro de cada unidad y una regla en px quedaba antes que `md:` y perdía.
+
 ### Trabajo diferido (tareas)
 
 El reinicio de las listas no lo corre ningún proceso de fondo: se calcula al leer, en
-`app/(app)/tareas/queries.ts`, con las reglas puras de `reset.ts`. Al aplicarlo, primero
+`app/(app)/tareas/queries.ts`, con las reglas puras de `reset.ts`. "Qué día es hoy acá"
+vive en `lib/fecha.ts` (`hoyLocal`), compartido con el calendario. Al aplicarlo, primero
 se destildan las tareas y **después** se mueve `last_reset_on` — al revés se pierde el
 reinicio hasta la vuelta siguiente, que en una lista anual es un año. Se guarda la fecha
 que tocaba, no la de hoy. Las fechas se manejan como texto `YYYY-MM-DD` (son fechas de

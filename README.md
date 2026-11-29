@@ -13,6 +13,7 @@ Es una app de una sola persona: no hay equipos ni compartir. Cada tabla lleva
 | **Libros**       | `/libros`       | Leídos, en curso y por leer. Busca en Open Library, Apple Books e Inventaire, también por editorial.    |
 | **Deseos**       | `/deseos`       | Lo que te querés comprar, con precio y link a dónde.              |
 | **Tareas**       | `/tareas`       | Listas que se repiten: cada una vuelve a pendiente el día que le toca. |
+| **Calendario**   | `/calendario`   | El año como una planilla: feriados (vienen solos), viajes confirmados y posibles, días libres y notas. |
 | **Ajustes**      | `/ajustes`      | Sesión, tema y cerrar sesión. No es un módulo, es configuración.  |
 
 La home es el menú: una tarjeta por módulo, las que reclaman algo primero. No
@@ -36,6 +37,10 @@ tiene":
   comprarlo. Querer veinte cosas no es tener veinte pendientes.
 - **Tareas**: todo lo que quedó sin marcar. Acá sí pesa todo, porque una tarea
   anotada es algo que decidiste hacer, no una aspiración.
+- **Calendario**: lo que pasa esta semana (hoy y los seis días que siguen),
+  feriados nacionales incluidos. Un viaje en marzo no es algo que hacer hoy. Es
+  el único que muestra los próximos tres aunque no reclame nada: lo que se viene
+  es para lo que se mira un calendario.
 
 Las reglas viven en el `summary.ts` de cada módulo, en una función pura que se
 testea sin base de datos.
@@ -124,6 +129,10 @@ la convención que fija el init:
 - índice que cubre el acceso real de la pantalla
 - trigger `set_updated_at`
 - índice único sobre `lower(trim(nombre))` donde no se quieren repetidos
+- `grant select, insert, update, delete … to authenticated` explícito: los
+  proyectos nuevos de Supabase ya no se lo dan por defecto a las tablas que crea
+  una migración, y sin eso PostgREST responde "permission denied" aunque RLS deje
+  pasar (ver `20261129110000_permisos_explicitos.sql`)
 
 Tareas es el único módulo con trabajo diferido: el reinicio de las listas no lo
 corre ningún proceso de fondo, se calcula al leer (`app/(app)/tareas/reset.ts`).
@@ -131,6 +140,12 @@ Si la última vez que tocaba reiniciar ya pasó, la lectura destilda las tareas 
 guarda esa fecha —la que tocaba, no la de hoy— antes de devolver los datos. Así
 la app puede estar tres meses sin abrirse y lo que ves sigue siendo correcto,
 sin depender de un cron que la capa gratuita de Supabase no sostiene.
+
+Calendario es el único módulo que depende de un servicio de afuera: los feriados
+nacionales salen de [ArgentinaDatos](https://argentinadatos.com) al leer, con
+caché de una semana y un timeout de 3 s (`app/(app)/calendario/feriados.ts`). Si
+no responde, el calendario se ve igual sin ellos y lo avisa. Los feriados que no
+son nacionales se cargan como eventos de tipo `feriado`.
 
 Los tipos de `lib/supabase/types.ts` están escritos a mano y son los que importa
 la app. `pnpm db:types` escribe aparte, en `types.generated.ts`, para comparar
