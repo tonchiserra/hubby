@@ -298,7 +298,7 @@ export function Calendario({
               direccion="prev"
               label="Mes anterior"
               onClick={mesAnterior ?? undefined}
-              href={mesAnterior ? undefined : `/calendario?anio=${anio - 1}&mes=12`}
+              href={mesAnterior ? undefined : `/calendario?year=${anio - 1}&month=12`}
             />
             <SelectPill
               label="Mes"
@@ -312,15 +312,15 @@ export function Calendario({
               direccion="next"
               label="Mes siguiente"
               onClick={mesSiguiente ?? undefined}
-              href={mesSiguiente ? undefined : `/calendario?anio=${anio + 1}&mes=1`}
+              href={mesSiguiente ? undefined : `/calendario?year=${anio + 1}&month=1`}
             />
           </div>
 
           {/* Escritorio: el año entero, como la planilla. */}
           <div className="hidden items-center gap-1.5 md:flex">
-            <Paso direccion="prev" label={`Ver ${anio - 1}`} href={`/calendario?anio=${anio - 1}`} />
+            <Paso direccion="prev" label={`Ver ${anio - 1}`} href={`/calendario?year=${anio - 1}`} />
             <span className="cifra text-title2 px-1.5">{anio}</span>
-            <Paso direccion="next" label={`Ver ${anio + 1}`} href={`/calendario?anio=${anio + 1}`} />
+            <Paso direccion="next" label={`Ver ${anio + 1}`} href={`/calendario?year=${anio + 1}`} />
           </div>
 
           {/* "Hoy" vuelve al mes de hoy; en otro año, al año de hoy. Se va

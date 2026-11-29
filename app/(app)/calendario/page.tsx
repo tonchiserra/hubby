@@ -23,12 +23,14 @@ const plural = (n: number, singular: string, plural: string) =>
 export default async function CalendarioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ anio?: string; mes?: string }>;
+  // `year` y no `anio`: la URL se ve en la barra, y sin eñe se lee mal.
+  // `month` para no mezclar idiomas en la misma URL.
+  searchParams: Promise<{ year?: string; month?: string }>;
 }) {
   const params = await searchParams;
   const hoy = hoyLocal(new Date());
   const anioHoy = Number(hoy.slice(0, 4));
-  const anio = entero(params.anio, ANIO_MIN, ANIO_MAX) ?? anioHoy;
+  const anio = entero(params.year, ANIO_MIN, ANIO_MAX) ?? anioHoy;
 
   // Las lecturas en paralelo: no dependen una de la otra, y los feriados casi
   // siempre salen del caché.
@@ -39,7 +41,7 @@ export default async function CalendarioPage({
   ]);
 
   // El mes que se ve primero en el teléfono: el pedido, el de hoy o enero.
-  const mesPedido = entero(params.mes, 1, 12);
+  const mesPedido = entero(params.month, 1, 12);
   const mesInicial =
     mesPedido !== null ? mesPedido - 1 : anio === anioHoy ? Number(hoy.slice(5, 7)) - 1 : 0;
 
