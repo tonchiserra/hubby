@@ -33,7 +33,9 @@ lo destructivo, por eso el feriado no es rosa.
 - **El gris es "no se trabaja"**: fin de semana, feriado o día libre. Así un fin de semana largo
   se ve como un bloque, que es lo que se busca en la planilla al pensar vacaciones.
 - **Un evento es un rango de días** (`starts_on`, `ends_on`, inclusivos) y se dibuja como una
-  barra vertical que ocupa sus filas, con el nombre una sola vez y no repetido en cada día.
+  barra vertical que ocupa sus filas, con el nombre en cada día, como en cada celda de la
+  planilla (primero iba una sola vez arriba; se cambió a pedido: cualquier día que se mire tiene
+  que decir qué es). Donde una barra de adentro tapa a la de afuera, la de afuera no lo escribe.
 - **Los planes que se pisan se anidan.** En la planilla "Viña del Mar" borraba un día de
   "Santiago Chile". Acá lo que empieza antes (o, si empiezan juntos, lo más largo) va afuera y
   lo demás adentro: "Vacaciones Chile" › "Santiago Chile" › "Viña del Mar". Los carriles se
@@ -79,9 +81,8 @@ poder leer los nombres que la columna corta con "…".
   el número (sin barra, como un feriado).
 - **El mes que se ensancha.** En la compu, pasar el mouse por un mes con algo cortado lo ensancha
   lo justo para verlo entero, y los demás se angostan; con 6 + 6 se mueve solo su fila. El ancho
-  se calcula: lo de una línea con `scrollWidth`, lo de varias midiendo las palabras y buscando el
-  ancho en que entran en los renglones que tienen. Ningún mes queda por debajo del 60% de su
-  ancho. Mientras se marca un rango arrastrando no se mueve nada.
+  se calcula con `scrollWidth`: con el nombre en cada día, todo lo que se corta en la compu es de
+  una línea. Ningún mes queda por debajo del 60% de su ancho. Mientras se marca un rango arrastrando no se mueve nada.
 
 ## Pendiente
 

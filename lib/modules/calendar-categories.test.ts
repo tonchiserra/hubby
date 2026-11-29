@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { anchoParaLineas, columnas, pesoParaAncho } from "@/app/(app)/calendario/ancho";
+import { columnas, pesoParaAncho } from "@/app/(app)/calendario/ancho";
 import {
   CATEGORIAS_INICIALES,
   PALETA,
@@ -93,18 +93,6 @@ describe("categorías iniciales", () => {
 });
 
 describe("el mes que se ensancha", () => {
-  it("alcanza con que entre en los renglones que tiene, no en uno solo", () => {
-    // "Vacaciones en Atacama": 60 + 12 + 50, con espacios de 3.
-    const palabras = [60, 12, 50];
-    expect(anchoParaLineas(palabras, 3, 1)).toBeCloseTo(128, 0);
-    // En dos renglones: "Vacaciones" y "en Atacama" (65), que es menos que
-    // "Vacaciones en" (75) arriba.
-    expect(anchoParaLineas(palabras, 3, 2)).toBeCloseTo(65, 0);
-    // Con tres, manda la palabra más larga: menos no se puede sin partirla.
-    expect(anchoParaLineas(palabras, 3, 3)).toBe(60);
-    expect(anchoParaLineas([], 3, 2)).toBe(0);
-  });
-
   it("le da a la columna el peso justo para el ancho que pide", () => {
     // Doce columnas de 100 en 1200: para medir 150, las otras once se reparten 1050.
     const peso = pesoParaAncho(150, 1200, 12);

@@ -267,7 +267,7 @@ describe("armarAnio", () => {
     expect(meses[11].dias[7].titulos).toEqual(["Santiago Chile", "Viña del Mar"]);
   });
 
-  it("el nombre de una barra no baja más allá de donde empieza una de adentro", () => {
+  it("el nombre va en cada día de la barra, menos los que tapa una de adentro", () => {
     const meses = armarAnio({
       ...base,
       eventos: [
@@ -279,16 +279,16 @@ describe("armarAnio", () => {
         ev("bariloche", "2026-04-03", "2026-04-12"),
       ],
     });
-    const libres = Object.fromEntries(
-      [...meses[3].barras, ...meses[11].barras].map((b) => [b.evento.id, b.filasLibres]),
+    const conTexto = Object.fromEntries(
+      [...meses[3].barras, ...meses[11].barras].map((b) => [b.evento.id, b.conTexto]),
     );
-    expect(libres).toEqual({
-      chile: 2, // del 5 al 7, donde arranca Santiago
-      santiago: 1, // el 8 ya está Viña del Mar
-      vina: 1,
-      atacama: 4, // del 13 al 17
-      doomsday: 1,
-      bariloche: 10, // sin nada adentro, todas sus filas
+    expect(conTexto).toEqual({
+      chile: [0, 1, 14, 15], // 5, 6, 19 y 20: lo demás lo tapan Santiago y Atacama
+      santiago: [0, 2, 3, 4, 5], // el 8 está Viña del Mar
+      vina: [0],
+      atacama: [0, 1, 2, 3, 5], // el 17 está Doomsday
+      doomsday: [0],
+      bariloche: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // sin nada adentro, todos sus días
     });
   });
 

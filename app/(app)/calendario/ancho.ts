@@ -1,52 +1,9 @@
 /**
- * Las cuentas del mes que se ensancha al pasar el mouse en la compu: cuánto
- * lugar necesita un nombre cortado con "…" para verse entero, y qué peso le
- * toca a su columna para tener ese ancho. Puras, para probarlas sin pantalla;
- * medir el texto lo hace `calendar.tsx`.
+ * Las cuentas del mes que se ensancha al pasar el mouse en la compu: qué peso
+ * le toca a su columna para tener el ancho que piden sus nombres cortados con
+ * "…". Puras, para probarlas sin pantalla; medir el texto lo hace
+ * `use-ensanchar.ts`.
  */
-
-/**
- * Cuántas líneas ocupa un texto con este ancho, cortando entre palabras como
- * el navegador: cada palabra entra en la línea si queda lugar y si no baja.
- */
-function lineasCon(palabras: readonly number[], espacio: number, ancho: number): number {
-  let lineas = 1;
-  let usado = 0;
-  for (const p of palabras) {
-    if (usado === 0) usado = p;
-    else if (usado + espacio + p <= ancho) usado += espacio + p;
-    else {
-      lineas++;
-      usado = p;
-    }
-  }
-  return lineas;
-}
-
-/**
- * El ancho mínimo en que las palabras entran en `lineas` renglones sin partir
- * ninguna. Una barra de dos días tiene dos renglones para su nombre: no hace
- * falta llevarlo a una sola línea, alcanza con que la última no quede cortada.
- *
- * Búsqueda binaria entre la palabra más larga (menos no se puede sin partirla)
- * y todo en una línea (más no hace falta).
- */
-export function anchoParaLineas(
-  palabras: readonly number[],
-  espacio: number,
-  lineas: number,
-): number {
-  if (palabras.length === 0) return 0;
-  let bajo = Math.max(...palabras);
-  let alto = palabras.reduce((a, b) => a + b, 0) + espacio * (palabras.length - 1);
-  if (lineasCon(palabras, espacio, bajo) <= lineas) return bajo;
-  for (let i = 0; i < 24 && alto - bajo > 0.25; i++) {
-    const medio = (bajo + alto) / 2;
-    if (lineasCon(palabras, espacio, medio) <= lineas) alto = medio;
-    else bajo = medio;
-  }
-  return alto;
-}
 
 /**
  * Lo más angosto que pueden quedar los otros meses mientras uno se ensancha,

@@ -1,37 +1,17 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { anchoParaLineas, pesoParaAncho } from "./ancho";
+import { pesoParaAncho } from "./ancho";
 
 export type Ancho = { mes: number; peso: number } | null;
 
-let lienzo: CanvasRenderingContext2D | null | undefined;
-const medidor = () => (lienzo ??= document.createElement("canvas").getContext("2d"));
-
 /**
  * Cuánto más ancho tendría que ser este texto para verse entero. 0 si ya se ve.
- *
- * El de una línea (`truncate`) lo dice el navegador: `scrollWidth` es el ancho
- * del texto completo. El de varias (`line-clamp`) no: ahí se miden las palabras
- * y se busca el ancho en que entran en los renglones que tiene.
+ * En la compu todo lo que se corta es de una línea (`truncate`), y para eso el
+ * navegador ya sabe la respuesta: `scrollWidth` es el ancho del texto completo.
  */
-function faltaPara(el: HTMLElement): number {
-  const estilo = getComputedStyle(el);
-  const lineas = Number.parseInt(estilo.webkitLineClamp, 10);
-
-  if (!(lineas > 1)) return el.scrollWidth > el.clientWidth ? el.scrollWidth - el.clientWidth : 0;
-  if (el.scrollHeight <= el.clientHeight + 1) return 0;
-
-  const ctx = medidor();
-  if (!ctx) return 0;
-  ctx.font = `${estilo.fontStyle} ${estilo.fontWeight} ${estilo.fontSize} ${estilo.fontFamily}`;
-  const palabras = (el.textContent ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((p) => ctx.measureText(p).width);
-  const necesario = anchoParaLineas(palabras, ctx.measureText(" ").width, lineas);
-  return Math.max(0, necesario - el.clientWidth);
-}
+const faltaPara = (el: HTMLElement) =>
+  el.scrollWidth > el.clientWidth ? el.scrollWidth - el.clientWidth : 0;
 
 /**
  * El mes que se ensancha al pasar el mouse en la compu, para leer los nombres

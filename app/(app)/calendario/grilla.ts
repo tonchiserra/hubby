@@ -79,10 +79,11 @@ export type Barra = {
   /** Ya terminó. */
   pasada: boolean;
   /**
-   * Cuántas filas tiene para escribir su nombre antes de que empiece una barra
-   * de adentro que lo taparía. 0 si la de adentro arranca el mismo día.
+   * En qué filas, contando desde la primera de la barra, se escribe su nombre:
+   * en todas, como cada celda de la planilla, menos las que tapa una barra de
+   * adentro. "Vacaciones Chile" no se repite debajo de "Santiago Chile".
    */
-  filasLibres: number;
+  conTexto: number[];
 };
 
 export type Mes = {
@@ -248,21 +249,23 @@ export function armarAnio({
           sigueArriba: e.starts_on < primero,
           sigueAbajo: e.ends_on > ultimo,
           pasada: e.ends_on < hoy,
-          filasLibres: dias,
+          conTexto: [],
         };
       })
       // Las de adentro van después en el DOM, así se pintan encima.
       .sort((a, b) => a.carril - b.carril || a.fila - b.fila);
 
-    // El nombre de una barra larga puede ocupar varios renglones, pero no
-    // más allá de donde empieza una barra de adentro: "Santiago Chile" partido
-    // en dos quedaba con "Chile" debajo de "Viña del Mar".
+    // Qué filas de cada barra quedan a la vista: una de adentro se dibuja
+    // encima y tapa el nombre de la de afuera en los días que comparten.
     for (const b of barras) {
+      const tapadas = new Set<number>();
       for (const otra of barras) {
         if (otra.carril <= b.carril) continue;
-        if (otra.fila < b.fila || otra.fila >= b.fila + b.dias) continue;
-        b.filasLibres = Math.min(b.filasLibres, otra.fila - b.fila);
+        const desde = Math.max(otra.fila, b.fila);
+        const hasta = Math.min(otra.fila + otra.dias, b.fila + b.dias);
+        for (let f = desde; f < hasta; f++) tapadas.add(f - b.fila);
       }
+      b.conTexto = Array.from({ length: b.dias }, (_, i) => i).filter((i) => !tapadas.has(i));
     }
 
     return { mes, nombre: capitalizar(nombre), dias, barras };

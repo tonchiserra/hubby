@@ -280,6 +280,10 @@ function mismaFila(a: DiaFilaProps, b: DiaFilaProps): boolean {
  * adentro según su carril y no se redondea del lado por el que sigue en otro
  * mes: el viaje del 28 de diciembre al 3 de enero se ve cortado al borde, no
  * terminado.
+ *
+ * El nombre va en cada día, como en cada celda de la planilla: un viaje de
+ * diez días dice "Bariloche" diez veces, y cualquier día que se mire dice qué
+ * es sin subir a buscar el comienzo.
  */
 function BarraVertical({
   barra,
@@ -292,13 +296,16 @@ function BarraVertical({
   saliendo: boolean;
   onSalio: (key: string) => void;
 }) {
-  const { evento, estilo, color, fila, dias, sigueArriba, sigueAbajo, filasLibres } = barra;
+  const { evento, estilo, color, fila, dias, sigueArriba, sigueAbajo, conTexto } = barra;
   const carril = Math.min(barra.carril, 3);
   // Un respiro arriba y abajo para que dos planes seguidos no se peguen, y uno
   // más por carril para que lo de adentro se lea como de adentro.
   const margen = 2 + carril;
   const arriba = sigueArriba ? 0 : margen;
   const abajo = sigueAbajo ? 0 : margen;
+  // Los renglones se ubican contra la fila de la grilla, no contra la barra,
+  // que arranca un poco más abajo (el respiro) y dentro de su borde.
+  const corrimiento = arriba + (sigueArriba ? 0 : 1);
 
   return (
     <div
@@ -308,7 +315,6 @@ function BarraVertical({
       data-pasada={barra.pasada || undefined}
       className={cn(
         "barra cat absolute overflow-hidden rounded-md border md:rounded-[5px]",
-        "px-2.5 md:px-1.5",
         "text-footnote md:text-micro leading-(--lh) font-semibold",
         sigueArriba && "rounded-t-none border-t-0",
         sigueAbajo && "rounded-b-none border-b-0",
@@ -327,29 +333,25 @@ function BarraVertical({
         height: `calc(var(--fila) * ${dias} - ${arriba + abajo}px)`,
         left: `${3 + carril * 5}px`,
         right: `${3 + carril * 5}px`,
-        // La primera línea queda centrada en la primera fila, como el texto
-        // de una celda.
-        paddingTop: `max(0px, (var(--fila) - ${2 * margen}px - var(--lh)) / 2)`,
       }}
     >
-      <p
-        // Lo mide el padre para saber cuánto ensanchar el mes al pasar el mouse.
-        data-recorte
-        className={cn(
-          filasLibres <= 1 ? "truncate" : "line-clamp-(--lineas) break-words",
-          "max-md:[--lineas:var(--lineas-tel)] md:[--lineas:var(--lineas-pc)]",
-        )}
-        style={
-          {
-            // Cuántas líneas entran: en la compu una por fila, en el teléfono
-            // dos. Sin esto el texto se cortaría por la mitad de un renglón.
-            "--lineas-pc": filasLibres,
-            "--lineas-tel": filasLibres * 2,
-          } as React.CSSProperties
-        }
-      >
-        {evento.title}
-      </p>
+      {conTexto.map((i) => (
+        <span
+          key={i}
+          className="absolute inset-x-0 flex h-(--fila) items-center px-2.5 md:px-1.5"
+          style={{ top: `calc(var(--fila) * ${i} - ${corrimiento}px)` }}
+        >
+          <span
+            // Lo mide el padre para saber cuánto ensanchar el mes al pasar el
+            // mouse. En la compu, una línea por día; en el teléfono la fila
+            // es más alta y entran dos.
+            data-recorte
+            className="min-w-0 flex-1 truncate max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words"
+          >
+            {evento.title}
+          </span>
+        </span>
+      ))}
     </div>
   );
 }
