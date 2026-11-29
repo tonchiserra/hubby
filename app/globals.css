@@ -67,6 +67,23 @@
   --danger: var(--color-error);
   --danger-wash: #fcebe9;
 
+  /* Paleta de las categorías del calendario. Es lo único de la app con más de
+     un color, y no rompe la regla: el color de una categoría dice de qué es
+     esa fecha, no qué tan urgente es. Todos pasan AA con blanco encima y sirven
+     también como texto sobre la tarjeta. El salvia es el acento; el gris, la
+     tinta secundaria. El resto de los tonos (el lavado, lo que ya pasó) los
+     deriva `.cat` con color-mix. */
+  --paleta-salvia: var(--accent);
+  --paleta-oceano: #2b6f8c;
+  --paleta-indigo: #4b56a8;
+  --paleta-ciruela: #86467c;
+  --paleta-rosa: #b23c6a;
+  --paleta-ocre: #8a5f12;
+  --paleta-pizarra: #4f5d6b;
+  --paleta-gris: var(--ink-soft);
+  /* El texto sobre una barra sólida de la paleta. */
+  --paleta-tinta: var(--color-blanco);
+
   /* El segmentado es una pista clara con la pastilla blanca. */
   --seg-thumb: var(--color-blanco);
   --seg-thumb-shadow: 0 1px 2px rgb(35 31 32 / 0.12), 0 2px 8px rgb(35 31 32 / 0.08);
@@ -131,6 +148,15 @@
 
   --danger: #ff6b6b;
   --danger-wash: #331b19;
+
+  /* Más claros, como el acento: pasan AA con la tinta oscura encima. */
+  --paleta-oceano: #6fb3cf;
+  --paleta-indigo: #9aa3e6;
+  --paleta-ciruela: #d197c6;
+  --paleta-rosa: #ec93b5;
+  --paleta-ocre: #d9aa55;
+  --paleta-pizarra: #a3b0bd;
+  --paleta-tinta: #141213;
 
   --seg-thumb: #3a3536;
   --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
@@ -525,6 +551,65 @@
   }
 }
 
+/* Categorías del calendario. Un elemento con `.cat` recibe `--cat` en línea
+   (lo arma `pintura()` en app/(app)/calendario/categorias.ts) y se pinta
+   según su `data-estilo`. Lo mismo vale para la barra, el número de un día
+   feriado y las muestras de las listas, así una fecha se ve igual en todos
+   lados.
+
+   Lo que ya pasó se apaga hacia el lavado y no hacia lo oscuro, y sin
+   transparencia: el color-mix es contra la tarjeta, así no se ve lo de abajo.
+   Va fuera de las capas de Tailwind a propósito: le gana a cualquier `bg-*` o
+   `text-*` suelto. */
+.cat {
+  --cat-lavado: color-mix(in srgb, var(--cat) 12%, var(--card));
+  --cat-fuerte: color-mix(in srgb, var(--cat) 22%, var(--card));
+  --cat-texto: var(--cat);
+  --cat-tinta: var(--paleta-tinta);
+  --cat-texto-pasado: color-mix(in srgb, var(--cat-texto) 75%, var(--card));
+  --cat-borde-pasado: color-mix(in srgb, var(--cat) 45%, var(--card));
+}
+.cat[data-estilo="solido"] {
+  background-color: var(--cat);
+  border-color: var(--cat);
+  color: var(--cat-tinta);
+}
+.cat[data-estilo="punteado"] {
+  background-color: var(--cat-lavado);
+  border-color: var(--cat);
+  border-style: dashed;
+  color: var(--cat-texto);
+}
+.cat[data-estilo="contorno"] {
+  background-color: var(--card);
+  border-color: var(--cat);
+  color: var(--cat-texto);
+}
+.cat[data-estilo="texto"] {
+  background-color: var(--card);
+  border-color: var(--line-strong);
+  color: var(--cat-texto);
+}
+.cat[data-estilo="numero"] {
+  background-color: var(--cat-lavado);
+  border-color: var(--cat-lavado);
+  color: var(--cat-texto);
+}
+.cat[data-pasada][data-estilo="solido"] {
+  background-color: var(--cat-fuerte);
+  border-color: var(--cat-fuerte);
+  color: var(--cat-texto);
+}
+.cat[data-pasada]:is([data-estilo="punteado"], [data-estilo="contorno"]) {
+  background-color: var(--card);
+  border-color: var(--cat-borde-pasado);
+  color: var(--cat-texto-pasado);
+}
+.cat[data-pasada][data-estilo="texto"] {
+  border-color: var(--line);
+  color: var(--cat-texto-pasado);
+}
+
 /* Barras del calendario. Una barra nueva se pinta de arriba hacia abajo, como
    cuando se marcaba un rango en la planilla; una que se va se desvanece en su
    lugar. Las que cambian de fechas o de profundidad viajan: top, height y los
@@ -566,10 +651,10 @@
    el que se avanzó. Vuelve a correr solo porque el mes pasa de display:none a
    visible; en escritorio están todos a la vista y no se anima nada. */
 @media (width < 48rem) {
-  [data-dir="next"] > .mes[data-activo] {
+  [data-dir="next"] .mes[data-activo] {
     animation: mes-desde-derecha 0.38s var(--ease-out-kit) both;
   }
-  [data-dir="prev"] > .mes[data-activo] {
+  [data-dir="prev"] .mes[data-activo] {
     animation: mes-desde-izquierda 0.38s var(--ease-out-kit) both;
   }
 }

@@ -13,7 +13,7 @@ Es una app de una sola persona: no hay equipos ni compartir. Cada tabla lleva
 | **Libros**       | `/libros`       | Leídos, en curso y por leer. Busca en Open Library, Apple Books e Inventaire, también por editorial.    |
 | **Deseos**       | `/deseos`       | Lo que te querés comprar, con precio y link a dónde.              |
 | **Tareas**       | `/tareas`       | Listas que se repiten: cada una vuelve a pendiente el día que le toca. |
-| **Calendario**   | `/calendario`   | El año como una planilla: feriados (vienen solos), viajes confirmados y posibles, días libres y notas. |
+| **Calendario**   | `/calendario`   | El año como una planilla: feriados (vienen solos) y tus fechas en categorías que armás vos, cada una con su color y su estilo. |
 | **Ajustes**      | `/ajustes`      | Sesión, tema y cerrar sesión. No es un módulo, es configuración.  |
 
 La home es el menú: una tarjeta por módulo, las que reclaman algo primero. No
@@ -145,7 +145,8 @@ Calendario es el único módulo que depende de un servicio de afuera: los feriad
 nacionales salen de [ArgentinaDatos](https://argentinadatos.com) al leer, con
 caché de una semana y un timeout de 3 s (`app/(app)/calendario/feriados.ts`). Si
 no responde, el calendario se ve igual sin ellos y lo avisa. Los feriados que no
-son nacionales se cargan como eventos de tipo `feriado`.
+son nacionales se cargan como fechas de la categoría "Feriado" (o de cualquiera con
+el estilo "en el número").
 
 Los tipos de `lib/supabase/types.ts` están escritos a mano y son los que importa
 la app. `pnpm db:types` escribe aparte, en `types.generated.ts`, para comparar

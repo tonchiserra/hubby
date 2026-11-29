@@ -4,8 +4,8 @@ import { memo, useState } from "react";
 import { merge, type Entry } from "@/components/hubby/presence";
 import { cn } from "@/lib/utils";
 import { capitalizar, fechaLarga } from "./fechas";
+import { pintura } from "./categorias";
 import type { Barra, Dia, Mes } from "./grilla";
-import { ESTILO, ESTILO_PASADO } from "./tipos";
 
 /**
  * Una columna de la planilla: el mes de arriba abajo, un día por fila, con su
@@ -25,6 +25,9 @@ import { ESTILO, ESTILO_PASADO } from "./tipos";
  * mouse cambia el estado en cada día que se cruza. Sin esto se volvía a
  * pintar el año entero por cada fila; así se pinta solo el mes del rango.
  * Por eso el padre le pasa `foco` y `tramo` solo si caen en este mes.
+ *
+ * Avisa cuando el mouse entra y sale para que el padre ensanche la columna si
+ * tiene nombres cortados: el ancho es de la grilla, no de la columna.
  */
 export const MonthColumn = memo(function MonthColumn({
   mes,
@@ -35,6 +38,8 @@ export const MonthColumn = memo(function MonthColumn({
   onDia,
   onPointerDownDia,
   onPointerEnterDia,
+  onEntrar,
+  onSalir,
 }: {
   mes: Mes;
   /** Es el mes que se ve en el teléfono. */
@@ -48,6 +53,9 @@ export const MonthColumn = memo(function MonthColumn({
   onDia: (fecha: string) => void;
   onPointerDownDia: (fecha: string, e: React.PointerEvent) => void;
   onPointerEnterDia: (fecha: string) => void;
+  /** El mouse entró al mes: le pasa la columna para que se mida. */
+  onEntrar: (mes: number, columna: HTMLElement) => void;
+  onSalir: () => void;
 }) {
   const [barras, quitarBarra] = useBarrasConSalida(mes.barras);
 
@@ -55,6 +63,10 @@ export const MonthColumn = memo(function MonthColumn({
     <section
       data-activo={activo || undefined}
       aria-label={`${mes.nombre}${actual ? ", el mes de hoy" : ""}`}
+      // Solo el mouse: en el teléfono un toque también "entra", y ahí se ve un
+      // mes por vez a todo el ancho.
+      onPointerEnter={(e) => e.pointerType === "mouse" && onEntrar(mes.mes, e.currentTarget)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onSalir()}
       className={cn(
         "mes bg-card border-line overflow-hidden rounded-lg border",
         // En el teléfono se ve un mes por vez.
@@ -134,9 +146,9 @@ export function tramoSeleccionado(
 
 /**
  * La fila de un día. Es un botón entero: tocarla abre el día. El gris de fondo
- * es "no se trabaja" -fin de semana, feriado o día libre-, y por eso un fin de
- * semana largo se ve como un solo bloque, que es lo que se busca en la planilla
- * al pensar vacaciones.
+ * es "no se trabaja" -fin de semana, feriado o algo de una categoría que no se
+ * trabaja-, y por eso un fin de semana largo se ve como un solo bloque, que es
+ * lo que se busca en la planilla al pensar vacaciones.
  */
 type DiaFilaProps = {
   dia: Dia;
@@ -153,11 +165,11 @@ const DiaFila = memo(function DiaFila({
   onPointerDownDia,
   onPointerEnterDia,
 }: DiaFilaProps) {
-  const feriado = dia.feriados.length > 0;
+  const marcado = dia.numero !== null;
   const descripcion = [
     capitalizar(fechaLarga(dia.fecha)),
     ...(dia.hoy ? ["hoy"] : []),
-    ...dia.feriados.map((f) => `feriado: ${f}`),
+    ...dia.marcas.map((m) => `${m.rotulo.toLowerCase()}: ${m.titulo}`),
     ...dia.titulos,
   ].join(" · ");
 
@@ -182,12 +194,14 @@ const DiaFila = memo(function DiaFila({
       style={{ top: `calc(var(--fila) * ${dia.dia - 1})` }}
     >
       {/* El número y la inicial. El feriado se marca acá, como la casilla
-          rosa de la planilla, pero con el lavado del acento: el rojo es solo
-          para lo destructivo. */}
+          rosa de la planilla, pero con el lavado del color de su categoría:
+          el rojo es solo para lo destructivo. */}
       <span
+        data-estilo={marcado ? "numero" : undefined}
+        style={marcado ? pintura(dia.numero!) : undefined}
         className={cn(
           "col-span-2 grid grid-cols-subgrid items-center transition-colors duration-300",
-          feriado && "bg-accent-wash",
+          marcado && "cat",
         )}
       >
         <span className="grid place-items-center">
@@ -196,10 +210,11 @@ const DiaFila = memo(function DiaFila({
               "cifra grid size-7 place-items-center rounded-full md:size-[1.125rem]",
               "text-subhead md:text-[0.6875rem]",
               "transition-[background-color,color] duration-300",
+              // Marcado, el número toma el color de la casilla, que pone `.cat`.
               dia.hoy
                 ? "bg-accent text-accent-ink"
-                : feriado
-                  ? "text-accent"
+                : marcado
+                  ? null
                   : dia.pasado
                     ? "text-ink-faint font-medium"
                     : "text-ink",
@@ -211,7 +226,7 @@ const DiaFila = memo(function DiaFila({
         <span
           className={cn(
             "text-footnote md:text-[0.625rem] font-semibold",
-            feriado ? "text-accent" : dia.pasado ? "text-ink-faint/70" : "text-ink-faint",
+            marcado ? null : dia.pasado ? "text-ink-faint/70" : "text-ink-faint",
           )}
         >
           {dia.letra}
@@ -222,14 +237,15 @@ const DiaFila = memo(function DiaFila({
           día no se escribe: la barra lo taparía, y el número lavado ya dice
           que es feriado. */}
       <span className="flex min-w-0 items-center px-2 md:px-1.5">
-        {feriado && dia.titulos.length === 0 && (
+        {marcado && dia.titulos.length === 0 && (
           <span
+            data-recorte
             className={cn(
               "text-footnote md:text-micro truncate",
               dia.pasado ? "text-ink-faint" : "text-ink-soft",
             )}
           >
-            {dia.feriados.join(" · ")}
+            {dia.marcas.map((m) => m.titulo).join(" · ")}
           </span>
         )}
       </span>
@@ -252,7 +268,9 @@ function mismaFila(a: DiaFilaProps, b: DiaFilaProps): boolean {
     a.dia.noLaborable === b.dia.noLaborable &&
     a.dia.hoy === b.dia.hoy &&
     a.dia.pasado === b.dia.pasado &&
-    a.dia.feriados.join("\n") === b.dia.feriados.join("\n") &&
+    a.dia.numero === b.dia.numero &&
+    a.dia.marcas.map((m) => `${m.rotulo}\t${m.titulo}`).join("\n") ===
+      b.dia.marcas.map((m) => `${m.rotulo}\t${m.titulo}`).join("\n") &&
     a.dia.titulos.join("\n") === b.dia.titulos.join("\n")
   );
 }
@@ -274,7 +292,7 @@ function BarraVertical({
   saliendo: boolean;
   onSalio: (key: string) => void;
 }) {
-  const { evento, fila, dias, sigueArriba, sigueAbajo, filasLibres } = barra;
+  const { evento, estilo, color, fila, dias, sigueArriba, sigueAbajo, filasLibres } = barra;
   const carril = Math.min(barra.carril, 3);
   // Un respiro arriba y abajo para que dos planes seguidos no se peguen, y uno
   // más por carril para que lo de adentro se lea como de adentro.
@@ -284,11 +302,14 @@ function BarraVertical({
 
   return (
     <div
+      // El color y el relleno los pone `.cat` según el estilo de la categoría
+      // (globals.css), igual que en la leyenda y en las listas.
+      data-estilo={estilo}
+      data-pasada={barra.pasada || undefined}
       className={cn(
-        "barra absolute overflow-hidden rounded-md border md:rounded-[5px]",
+        "barra cat absolute overflow-hidden rounded-md border md:rounded-[5px]",
         "px-2.5 md:px-1.5",
         "text-footnote md:text-micro leading-(--lh) font-semibold",
-        barra.pasada ? ESTILO_PASADO[evento.kind] : ESTILO[evento.kind],
         sigueArriba && "rounded-t-none border-t-0",
         sigueAbajo && "rounded-b-none border-b-0",
         // Lo que está adentro de otra barra lleva un filo del color de la
@@ -301,6 +322,7 @@ function BarraVertical({
         if (saliendo && e.target === e.currentTarget) onSalio(barra.key);
       }}
       style={{
+        ...pintura(color),
         top: `calc(var(--fila) * ${fila} + ${arriba}px)`,
         height: `calc(var(--fila) * ${dias} - ${arriba + abajo}px)`,
         left: `${3 + carril * 5}px`,
@@ -311,6 +333,8 @@ function BarraVertical({
       }}
     >
       <p
+        // Lo mide el padre para saber cuánto ensanchar el mes al pasar el mouse.
+        data-recorte
         className={cn(
           filasLibres <= 1 ? "truncate" : "line-clamp-(--lineas) break-words",
           "max-md:[--lineas:var(--lineas-tel)] md:[--lineas:var(--lineas-pc)]",

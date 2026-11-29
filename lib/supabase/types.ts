@@ -191,12 +191,48 @@ export type Database = {
           },
         ];
       };
+      calendar_categories: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          /** Una clave de la paleta (`PaletaColor`) o un hexadecimal `#rrggbb`. */
+          color: string;
+          style: CategoryStyle;
+          /** El día que toca se pinta de gris, como un fin de semana. */
+          no_laborable: boolean;
+          /** Los feriados nacionales toman el color de esta. Una sola por usuario. */
+          feriados_nacionales: boolean;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          /** Lo genera el cliente, igual que en las fechas. */
+          id?: string;
+          name: string;
+          color: string;
+          style?: CategoryStyle;
+          no_laborable?: boolean;
+          feriados_nacionales?: boolean;
+          position?: number;
+        };
+        Update: {
+          name?: string;
+          color?: string;
+          style?: CategoryStyle;
+          no_laborable?: boolean;
+          feriados_nacionales?: boolean;
+          position?: number;
+        };
+        Relationships: [];
+      };
       calendar_events: {
         Row: {
           id: string;
           user_id: string;
           title: string;
-          kind: EventKind;
+          category_id: string;
           /** Fecha local `YYYY-MM-DD`, inclusiva. */
           starts_on: string;
           /** Fecha local `YYYY-MM-DD`, inclusiva: un evento de un día la repite. */
@@ -208,17 +244,25 @@ export type Database = {
           /** Lo genera el cliente: así la fila optimista y la real son la misma. */
           id?: string;
           title: string;
-          kind?: EventKind;
+          category_id: string;
           starts_on: string;
           ends_on: string;
         };
         Update: {
           title?: string;
-          kind?: EventKind;
+          category_id?: string;
           starts_on?: string;
           ends_on?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_category_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_categories";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
     };
     Views: Record<never, never>;
@@ -262,11 +306,11 @@ export type WishStatus = "quiero" | "proximo" | "comprado";
 export type ResetKind = "nunca" | "semanal" | "mensual" | "anual";
 
 /**
- * Qué es una fecha del calendario. 'confirmado' y 'posible' son los dos estados
- * de un plan; 'libre' y 'feriado' son días que no se trabaja; 'nota' es una
- * fecha para tener presente, sin plan detrás.
+ * Cómo se dibuja una categoría del calendario: una barra sólida, punteada, solo
+ * el contorno, solo el texto, o ninguna barra y el número del día pintado, como
+ * un feriado.
  */
-export type EventKind = "confirmado" | "posible" | "libre" | "feriado" | "nota";
+export type CategoryStyle = "solido" | "punteado" | "contorno" | "texto" | "numero";
 
 export type GroceryItem = Database["public"]["Tables"]["grocery_items"]["Row"];
 export type Book = Database["public"]["Tables"]["books"]["Row"];
@@ -274,6 +318,7 @@ export type Wish = Database["public"]["Tables"]["wishes"]["Row"];
 export type TaskList = Database["public"]["Tables"]["task_lists"]["Row"];
 export type Task = Database["public"]["Tables"]["tasks"]["Row"];
 export type CalendarEvent = Database["public"]["Tables"]["calendar_events"]["Row"];
+export type CalendarCategory = Database["public"]["Tables"]["calendar_categories"]["Row"];
 
 /**
  * Lo que devuelve `panel_resumen()`: números y nombres, nada interpretado.

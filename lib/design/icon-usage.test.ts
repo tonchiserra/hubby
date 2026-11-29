@@ -58,6 +58,8 @@ const SIN_CHIP: Record<string, string> = {
   "app/(app)/calendario/calendar.tsx:PlusIcon": "va adentro de un botón",
   "app/(app)/calendario/event-sheet.tsx:PlusIcon": "va adentro de un botón",
   "app/(app)/calendario/event-sheet.tsx:TrashIcon": "va adentro de un botón destructivo",
+  "app/(app)/calendario/category-sheet.tsx:PlusIcon": "va adentro de un botón",
+  "app/(app)/calendario/category-sheet.tsx:TrashIcon": "va adentro de un botón destructivo",
   "app/login/login-form.tsx:SignInIcon": "va adentro de un botón",
   "app/(app)/ajustes/page.tsx:SignOutIcon": "va adentro de un botón destructivo",
 

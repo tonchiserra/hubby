@@ -3,7 +3,7 @@ import { hoyLocal } from "@/lib/fecha";
 import { moduleTitleTransition } from "@/lib/transition-names";
 import { Calendario } from "./calendar";
 import { getFeriados } from "./feriados";
-import { getEvents } from "./queries";
+import { getCategorias, getEvents } from "./queries";
 
 export const metadata = { title: "Calendario" };
 
@@ -30,10 +30,11 @@ export default async function CalendarioPage({
   const anioHoy = Number(hoy.slice(0, 4));
   const anio = entero(params.anio, ANIO_MIN, ANIO_MAX) ?? anioHoy;
 
-  // Las dos lecturas en paralelo: la base y los feriados no dependen una de
-  // la otra, y los feriados casi siempre salen del caché.
-  const [eventos, { feriados, ok }] = await Promise.all([
+  // Las lecturas en paralelo: no dependen una de la otra, y los feriados casi
+  // siempre salen del caché.
+  const [eventos, categorias, { feriados, ok }] = await Promise.all([
     getEvents(anio),
+    getCategorias(),
     getFeriados(anio),
   ]);
 
@@ -68,6 +69,7 @@ export default async function CalendarioPage({
         anio={anio}
         hoy={hoy}
         eventos={eventos}
+        categorias={categorias}
         feriados={feriados}
         feriadosOk={ok}
         mesInicial={mesInicial}

@@ -15,15 +15,20 @@ import {
   delDia,
   type Evento,
 } from "@/app/(app)/calendario/grilla";
-import type { EventKind } from "@/lib/supabase/types";
+import { CATEGORIAS_INICIALES, type Categoria } from "@/app/(app)/calendario/categorias";
+
+// Las iniciales, con el nombre del tipo de antes como id: así los casos de la
+// planilla se leen igual que cuando eran tipos fijos.
+const IDS = ["confirmado", "posible", "libre", "feriado", "nota"];
+const CATEGORIAS: Categoria[] = CATEGORIAS_INICIALES.map((c, i) => ({ ...c, id: IDS[i] }));
 
 const ev = (
   id: string,
   starts_on: string,
   ends_on: string,
-  kind: EventKind = "confirmado",
+  category_id = "confirmado",
   title = id,
-): Evento => ({ id, title, kind, starts_on, ends_on });
+): Evento => ({ id, title, category_id, starts_on, ends_on });
 
 describe("fechas", () => {
   it("cuenta días sin depender de la zona del que corre", () => {
@@ -100,18 +105,23 @@ describe("asignarCarriles", () => {
     expect(c.get("spa")).toBe(1);
   });
 
-  it("los feriados propios no ocupan carril: pintan el día", () => {
-    const c = asignarCarriles([
-      ev("nochebuena", "2026-12-24", "2026-12-24", "feriado"),
-      ev("cena", "2026-12-24", "2026-12-24"),
-    ]);
-    expect(c.has("nochebuena")).toBe(false);
-    expect(c.get("cena")).toBe(0);
-  });
 });
 
 describe("armarAnio", () => {
-  const base = { anio: 2026, hoy: "2026-11-29", feriados: [] };
+  const base = { anio: 2026, hoy: "2026-11-29", feriados: [], categorias: CATEGORIAS };
+
+  it("lo que va en el número no ocupa carril: pinta el día", () => {
+    const dic = armarAnio({
+      ...base,
+      eventos: [
+        ev("nochebuena", "2026-12-24", "2026-12-24", "feriado", "Nochebuena"),
+        ev("cena", "2026-12-24", "2026-12-24"),
+      ],
+    })[11];
+    expect(dic.barras.map((b) => [b.evento.id, b.carril])).toEqual([["cena", 0]]);
+    expect(dic.dias[23].marcas).toEqual([{ titulo: "Nochebuena", rotulo: "Feriado" }]);
+    expect(dic.dias[23].numero).toBe("salvia");
+  });
 
   it("arma doce meses con sus días y su inicial", () => {
     const meses = armarAnio({ ...base, eventos: [] });
@@ -139,11 +149,77 @@ describe("armarAnio", () => {
     expect(dia(5).finde).toBe(true); // sábado
     expect(dia(5).noLaborable).toBe(true);
     expect(dia(9).noLaborable).toBe(false); // miércoles común
-    expect(dia(8).feriados).toEqual(["Inmaculada Concepción"]);
+    expect(dia(8).marcas.map((m) => m.titulo)).toEqual(["Inmaculada Concepción"]);
     expect(dia(8).noLaborable).toBe(true);
-    expect(dia(24).feriados).toEqual(["Nochebuena"]);
-    expect(dia(30).libre).toBe(true);
-    expect(dia(30).noLaborable).toBe(true);
+    expect(dia(24).marcas.map((m) => m.titulo)).toEqual(["Nochebuena"]);
+    expect(dia(24).noLaborable).toBe(true);
+    expect(dia(30).noLaborable).toBe(true); // el día libre es una barra que no se trabaja
+    expect(dia(30).titulos).toEqual(["IG-Day"]);
+  });
+
+  it("cada barra lleva el estilo y el color de su categoría", () => {
+    const [bariloche, posible] = armarAnio({
+      ...base,
+      eventos: [
+        ev("bariloche", "2026-04-03", "2026-04-12"),
+        ev("chile", "2026-04-20", "2026-04-22", "posible"),
+      ],
+    })[3].barras;
+    expect(bariloche).toMatchObject({ estilo: "solido", color: "salvia" });
+    expect(posible).toMatchObject({ estilo: "punteado", color: "salvia" });
+  });
+
+  it("una categoría propia en el número pinta el día con su color y lo nombra", () => {
+    const cumple: Categoria = {
+      id: "cumple",
+      name: "Cumpleaños",
+      color: "#e0a800",
+      style: "numero",
+      no_laborable: false,
+      feriados_nacionales: false,
+      position: 5,
+    };
+    const jun = armarAnio({
+      ...base,
+      categorias: [...CATEGORIAS, cumple],
+      eventos: [ev("mio", "2026-06-30", "2026-06-30", "cumple", "Mi cumple")],
+    })[5];
+    const dia = jun.dias[29];
+    expect(jun.barras).toEqual([]);
+    expect(dia.numero).toBe("#e0a800");
+    expect(dia.marcas).toEqual([{ titulo: "Mi cumple", rotulo: "Cumpleaños" }]);
+    // No se trabaja solo si la categoría lo dice: martes 30 de junio, común.
+    expect(dia.noLaborable).toBe(false);
+  });
+
+  it("los feriados nacionales toman el color de la categoría que los reclama", () => {
+    const feriados = [{ fecha: "2026-12-08", nombre: "Inmaculada Concepción" }];
+    const enOceano = CATEGORIAS.map((c) => (c.id === "feriado" ? { ...c, color: "oceano" } : c));
+    expect(armarAnio({ ...base, eventos: [], feriados, categorias: enOceano })[11].dias[7].numero).toBe("oceano");
+
+    // Si ninguna los reclama, el acento. Y siguen sin trabajarse.
+    const nadie = CATEGORIAS.map((c) => ({ ...c, feriados_nacionales: false }));
+    const dia = armarAnio({ ...base, eventos: [], feriados, categorias: nadie })[11].dias[7];
+    expect(dia.numero).toBe("salvia");
+    expect(dia.noLaborable).toBe(true);
+  });
+
+  it("primero el feriado nacional: su color manda en el número", () => {
+    const cumple: Categoria = { ...CATEGORIAS[3], id: "cumple", name: "Cumpleaños", color: "rosa", feriados_nacionales: false };
+    const dia = armarAnio({
+      ...base,
+      categorias: [...CATEGORIAS, cumple],
+      feriados: [{ fecha: "2026-12-25", nombre: "Navidad" }],
+      eventos: [ev("abuela", "2026-12-25", "2026-12-25", "cumple", "Abuela")],
+    })[11].dias[24];
+    expect(dia.marcas.map((m) => m.titulo)).toEqual(["Navidad", "Abuela"]);
+    expect(dia.numero).toBe("salvia");
+  });
+
+  it("una fecha cuya categoría ya no está se ve discreta, sin romper", () => {
+    const [barra] = armarAnio({ ...base, eventos: [ev("huerfana", "2026-05-04", "2026-05-04", "borrada")] })[4]
+      .barras;
+    expect(barra).toMatchObject({ estilo: "texto", color: "gris" });
   });
 
   it("marca hoy y lo que ya pasó", () => {

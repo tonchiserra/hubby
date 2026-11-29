@@ -1,7 +1,7 @@
 # Módulo Calendario
 
 **Fecha:** 2026-11-29
-**Estado:** implementado, sin commitear
+**Estado:** implementado; categorías editables sin commitear
 
 ## Qué se pidió
 
@@ -60,6 +60,29 @@ nueva desde entonces, así que su migración los da explícitos, y
 `20261129110000_permisos_explicitos.sql` hace lo mismo con las tablas y funciones anteriores
 (en producción no cambia nada; sirve para que el repo levante en un proyecto nuevo).
 
+## Segunda vuelta: categorías editables y el mes que se ensancha
+
+Pedido después de usarlo: que los tipos fijos pasen a ser categorías propias, con su color, y
+poder leer los nombres que la columna corta con "…".
+
+- **Categorías** (`20261129140000_calendario_categorias.sql`). Cada una tiene nombre, color,
+  estilo y dos opciones: "no se trabaja" (pinta el día de gris) y "los feriados nacionales usan
+  esta" (toman su color; igual cuentan siempre como no laborables). Los cinco tipos de antes son
+  las categorías iniciales, con el mismo aspecto, y la migración pasa cada fecha cargada a la
+  suya. Borrar una categoría pregunta si sus fechas (de todos los años) pasan a otra o se borran.
+- **Color.** La regla de un solo acento se flexibiliza a pedido, solo acá: el color de una
+  categoría dice de qué es la fecha, no qué tan urgente es, que es la regla de pertenencia de
+  siempre. La paleta son ocho tonos que pasan AA con blanco encima y tienen su versión oscura; el
+  salvia es el acento. También se puede elegir cualquier otro: se usa tal cual de relleno y el
+  texto se corrige para cada tema.
+- **Estilos**: sólido, punteado, contorno, solo texto (el nombre en color con un borde gris) y en
+  el número (sin barra, como un feriado).
+- **El mes que se ensancha.** En la compu, pasar el mouse por un mes con algo cortado lo ensancha
+  lo justo para verlo entero, y los demás se angostan; con 6 + 6 se mueve solo su fila. El ancho
+  se calcula: lo de una línea con `scrollWidth`, lo de varias midiendo las palabras y buscando el
+  ancho en que entran en los renglones que tienen. Ningún mes queda por debajo del 60% de su
+  ancho. Mientras se marca un rango arrastrando no se mueve nada.
+
 ## Pendiente
 
-- Aplicar las dos migraciones en producción: `pnpm db:push`.
+- Aplicar las migraciones en producción: `pnpm db:push`.

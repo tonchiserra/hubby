@@ -13,29 +13,93 @@ import {
 import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { SelectPill } from "@/components/ui/select-pill";
-import { Reveal } from "@/components/hubby/presence";
+import { PresenceList, Reveal } from "@/components/hubby/presence";
 import { cn } from "@/lib/utils";
 import { NAVEGAR } from "@/lib/transition-names";
-import type { CalendarEvent } from "@/lib/supabase/types";
-import { addEvent, deleteEvent, updateEvent, type EventDraft } from "./actions";
-import { EventSheet, Muestra, type Vista } from "./event-sheet";
+import type { CalendarCategory, CalendarEvent } from "@/lib/supabase/types";
+import {
+  addCategory,
+  addEvent,
+  deleteCategory,
+  deleteEvent,
+  updateCategory,
+  updateEvent,
+  type CategoryDraft,
+  type Destino,
+  type EventDraft,
+} from "./actions";
+import { columnas } from "./ancho";
+import { EventSheet, type Vista } from "./event-sheet";
 import { MESES, capitalizar, diasDelMes, fecha, partes, sumarDias } from "./fechas";
 import { armarAnio, delDia, type Feriado } from "./grilla";
 import { MonthColumn, tramoSeleccionado } from "./month-column";
+import { Muestra } from "./muestra";
+import { useEnsanchar } from "./use-ensanchar";
+
+/**
+ * Las fechas y las categorías van en un solo estado optimista: borrar una
+ * categoría mueve o borra sus fechas, y las dos cosas se tienen que ver en el
+ * mismo cuadro.
+ */
+type Estado = { eventos: CalendarEvent[]; categorias: CalendarCategory[] };
 
 type Patch =
   | { tipo: "alta"; evento: CalendarEvent }
   | { tipo: "guardar"; id: string; draft: EventDraft }
-  | { tipo: "borrar"; id: string };
+  | { tipo: "borrar"; id: string }
+  | { tipo: "alta-categoria"; categoria: CalendarCategory }
+  | { tipo: "guardar-categoria"; id: string; draft: CategoryDraft }
+  | { tipo: "borrar-categoria"; id: string; destino: Destino };
 
-function aplicar(eventos: CalendarEvent[], patch: Patch): CalendarEvent[] {
+/** Los feriados nacionales los reclama una sola: marcar una suelta las demás. */
+function reclamarFeriados(categorias: CalendarCategory[], id: string, reclama: boolean) {
+  if (!reclama) return categorias;
+  return categorias.map((c) =>
+    c.id !== id && c.feriados_nacionales ? { ...c, feriados_nacionales: false } : c,
+  );
+}
+
+function aplicar(estado: Estado, patch: Patch): Estado {
+  const { eventos, categorias } = estado;
   switch (patch.tipo) {
     case "alta":
-      return [...eventos, patch.evento];
+      return { ...estado, eventos: [...eventos, patch.evento] };
     case "guardar":
-      return eventos.map((e) => (e.id === patch.id ? { ...e, ...patch.draft } : e));
+      return {
+        ...estado,
+        eventos: eventos.map((e) => (e.id === patch.id ? { ...e, ...patch.draft } : e)),
+      };
     case "borrar":
-      return eventos.filter((e) => e.id !== patch.id);
+      return { ...estado, eventos: eventos.filter((e) => e.id !== patch.id) };
+    case "alta-categoria": {
+      const { categoria } = patch;
+      return {
+        ...estado,
+        categorias: [
+          ...reclamarFeriados(categorias, categoria.id, categoria.feriados_nacionales),
+          categoria,
+        ],
+      };
+    }
+    case "guardar-categoria":
+      return {
+        ...estado,
+        categorias: reclamarFeriados(categorias, patch.id, patch.draft.feriados_nacionales).map(
+          (c) => (c.id === patch.id ? { ...c, ...patch.draft } : c),
+        ),
+      };
+    case "borrar-categoria": {
+      const { id, destino } = patch;
+      return {
+        categorias: categorias.filter((c) => c.id !== id),
+        eventos:
+          destino.tipo === "mover"
+            ? eventos.map((e) => (e.category_id === id ? { ...e, category_id: destino.a } : e))
+            : destino.tipo === "borrar"
+              ? eventos.filter((e) => e.category_id !== id)
+              : eventos,
+      };
+    }
   }
 }
 
@@ -54,6 +118,7 @@ export function Calendario({
   anio,
   hoy,
   eventos,
+  categorias,
   feriados,
   feriadosOk,
   mesInicial,
@@ -62,12 +127,15 @@ export function Calendario({
   /** Lo calcula el servidor en la zona de la app: el reloj del navegador no manda. */
   hoy: string;
   eventos: CalendarEvent[];
+  categorias: CalendarCategory[];
   feriados: Feriado[];
   feriadosOk: boolean;
   /** 0 a 11: el mes que se ve primero en el teléfono. */
   mesInicial: number;
 }) {
-  const [shown, addPatch] = useOptimistic(eventos, aplicar);
+  // Memorizado: un objeto nuevo en cada render rearmaría el año entero.
+  const base = useMemo(() => ({ eventos, categorias }), [eventos, categorias]);
+  const [shown, addPatch] = useOptimistic(base, aplicar);
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista | null>(null);
@@ -93,7 +161,7 @@ export function Calendario({
   }
 
   const meses = useMemo(
-    () => armarAnio({ anio, eventos: shown, feriados, hoy }),
+    () => armarAnio({ anio, eventos: shown.eventos, categorias: shown.categorias, feriados, hoy }),
     [anio, shown, feriados, hoy],
   );
 
@@ -105,19 +173,19 @@ export function Calendario({
       if (res?.error) setError(res.error);
     });
 
-  const eventosDelDia = useCallback((f: string) => delDia(f, shown), [shown]);
+  const eventosDelDia = useCallback((f: string) => delDia(f, shown.eventos), [shown.eventos]);
   const feriadosDelDia = (f: string) => {
     const [, m, d] = partes(f);
     if (!f.startsWith(`${anio}-`)) return [];
-    return meses[m - 1]?.dias[d - 1]?.feriados ?? [];
+    return (meses[m - 1]?.dias[d - 1]?.marcas ?? []).map((x) => `${x.rotulo}: ${x.titulo}`);
   };
 
   // Estable aunque cambien los eventos: las columnas y las filas están
   // memorizadas, y una función nueva en cada guardado las volvería a pintar a
   // todas. Lee los eventos de una ref, que en un handler siempre está al día.
-  const eventosActuales = useRef(shown);
+  const eventosActuales = useRef(shown.eventos);
   useEffect(() => {
-    eventosActuales.current = shown;
+    eventosActuales.current = shown.eventos;
   });
   const abrirDia = useCallback((f: string) => {
     setFoco(f);
@@ -142,6 +210,9 @@ export function Calendario({
   const extenderRango = useCallback((f: string) => {
     if (arrastrando.current) setRango((r) => (r ? { ...r, hasta: f } : r));
   }, []);
+
+  // --- El mes que se ensancha para leer lo cortado ---------------------
+  const { ancho, entrar, salir } = useEnsanchar(arrastrando);
 
   const seleccion = rango
     ? rango.ancla <= rango.hasta
@@ -286,7 +357,7 @@ export function Calendario({
         </Button>
       </div>
 
-      <Leyenda />
+      <Leyenda categorias={shown.categorias} onEditar={() => setVista({ tipo: "categorias" })} />
 
       <Reveal when={error} className="[--presence-gap:1rem]">
         {(mensaje) => (
@@ -305,6 +376,10 @@ export function Calendario({
       )}
 
       {/* --- La planilla ------------------------------------------------- */}
+      {/* En dos semestres. Con 6 + 6 cada uno es su propia grilla, así el mes
+          que se ensancha mueve solo su fila; con los doce en fila los
+          semestres desaparecen (`contents`) y la grilla es esta. Las columnas
+          son siempre fr, para que ensanchar sea una transición. */}
       <div
         data-dir={dir}
         onKeyDown={teclado}
@@ -324,27 +399,42 @@ export function Calendario({
           if (dx < 0) mesSiguiente?.();
           else mesAnterior?.();
         }}
+        style={{ "--cols-anio": columnas(0, 12, ancho) } as React.CSSProperties}
         className={cn(
-          "grid items-start gap-2 select-none",
-          "md:grid-cols-6 min-[87.5rem]:grid-cols-12",
+          "flex flex-col gap-2 select-none",
+          "min-[87.5rem]:grid min-[87.5rem]:grid-cols-(--cols-anio) min-[87.5rem]:items-start",
+          "transition-[grid-template-columns] duration-(--t-panel) ease-out",
           // Las medidas de la columna: tocable en el teléfono, densa como la
           // planilla en la compu.
           "[--fila:2.75rem] [--letra:1.5rem] [--lh:1.125rem] [--num:2.75rem]",
           "md:[--fila:1.375rem] md:[--letra:0.875rem] md:[--lh:0.875rem] md:[--num:1.5rem]",
         )}
       >
-        {meses.map((m) => (
-          <MonthColumn
-            key={m.mes}
-            mes={m}
-            activo={m.mes === mes}
-            actual={anio === anioHoy && m.mes === mesHoy}
-            foco={foco.slice(5, 7) === m.dias[0].fecha.slice(5, 7) ? foco : null}
-            tramo={tramoSeleccionado(m, seleccion)}
-            onDia={abrirDia}
-            onPointerDownDia={empezarRango}
-            onPointerEnterDia={extenderRango}
-          />
+        {[0, 6].map((desde) => (
+          <div
+            key={desde}
+            style={{ "--cols-mitad": columnas(desde, 6, ancho) } as React.CSSProperties}
+            className={cn(
+              "contents md:grid md:grid-cols-(--cols-mitad) md:items-start md:gap-2 min-[87.5rem]:contents",
+              "transition-[grid-template-columns] duration-(--t-panel) ease-out",
+            )}
+          >
+            {meses.slice(desde, desde + 6).map((m) => (
+              <MonthColumn
+                key={m.mes}
+                mes={m}
+                activo={m.mes === mes}
+                actual={anio === anioHoy && m.mes === mesHoy}
+                foco={foco.slice(5, 7) === m.dias[0].fecha.slice(5, 7) ? foco : null}
+                tramo={tramoSeleccionado(m, seleccion)}
+                onDia={abrirDia}
+                onPointerDownDia={empezarRango}
+                onPointerEnterDia={extenderRango}
+                onEntrar={entrar}
+                onSalir={salir}
+              />
+            ))}
+          </div>
         ))}
       </div>
 
@@ -358,6 +448,8 @@ export function Calendario({
       <EventSheet
         vista={vista}
         anio={anio}
+        error={error}
+        categorias={shown.categorias}
         eventosDelDia={eventosDelDia}
         feriadosDelDia={feriadosDelDia}
         onVista={setVista}
@@ -377,6 +469,25 @@ export function Calendario({
         }}
         onSave={(id, draft) => run({ tipo: "guardar", id, draft }, () => updateEvent(id, draft))}
         onDelete={(id) => run({ tipo: "borrar", id }, () => deleteEvent(id))}
+        onCreateCategory={(draft) => {
+          const id = crypto.randomUUID();
+          const ahora = new Date().toISOString();
+          // Al final de la lista.
+          const position = Math.max(-1, ...shown.categorias.map((c) => c.position)) + 1;
+          run(
+            {
+              tipo: "alta-categoria",
+              categoria: { id, user_id: "", created_at: ahora, updated_at: ahora, position, ...draft },
+            },
+            () => addCategory(id, draft, position),
+          );
+        }}
+        onSaveCategory={(id, draft) =>
+          run({ tipo: "guardar-categoria", id, draft }, () => updateCategory(id, draft))
+        }
+        onDeleteCategory={(id, destino) =>
+          run({ tipo: "borrar-categoria", id, destino }, () => deleteCategory(id, destino))
+        }
       />
     </div>
   );
@@ -419,42 +530,34 @@ function Paso({
 }
 
 /**
- * La leyenda de la planilla, con las mismas piezas que la grilla. El gris no
- * es un tipo: es lo que se pinta solo en los fines de semana, los feriados y
- * los días libres.
+ * La leyenda de la planilla: las categorías, con las mismas piezas que la
+ * grilla, y el gris, que no es una categoría: es lo que se pinta solo en los
+ * fines de semana, los feriados y lo que no se trabaja. Desde acá se editan.
  */
-function Leyenda() {
+function Leyenda({
+  categorias,
+  onEditar,
+}: {
+  categorias: CalendarCategory[];
+  onEditar: () => void;
+}) {
   return (
-    <ul className="text-footnote text-ink-soft flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
-      <li className="flex items-center gap-2">
-        <Muestra kind="confirmado" className="h-3.5 w-5" />
-        Confirmado
-      </li>
-      <li className="flex items-center gap-2">
-        <Muestra kind="posible" className="h-3.5 w-5" />
-        Posible
-      </li>
-      <li className="flex items-center gap-2">
-        <Muestra kind="libre" className="h-3.5 w-5" />
-        Día libre
-      </li>
-      <li className="flex items-center gap-2">
-        <Muestra kind="nota" className="h-3.5 w-5" />
-        Nota
-      </li>
-      <li className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className="bg-accent-wash text-accent cifra grid h-3.5 w-5 place-items-center rounded-[4px] text-[0.5625rem]"
-        >
-          24
-        </span>
-        Feriado
-      </li>
-      <li className="flex items-center gap-2">
+    <div className="text-footnote text-ink-soft flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
+      <PresenceList items={categorias} getKey={(c) => c.id}>
+        {(c) => (
+          <span className="flex items-center gap-2">
+            <Muestra categoria={c} conNumero className="h-3.5 w-5" />
+            {c.name}
+          </span>
+        )}
+      </PresenceList>
+      <span className="flex items-center gap-2">
         <span aria-hidden className="bg-sand border-line block h-3.5 w-5 rounded-[4px] border" />
         No se trabaja
-      </li>
-    </ul>
+      </span>
+      <Button variant="quiet" size="sm" onClick={onEditar} className="-ml-2">
+        Editar categorías
+      </Button>
+    </div>
   );
 }

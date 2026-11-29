@@ -117,6 +117,18 @@ de Auth.
 - La lógica de la planilla es pura y está en `grilla.ts` (qué día es no laborable, en qué
   carril va cada barra, cuánto texto entra) y `fechas.ts`. Las fechas son texto
   `YYYY-MM-DD` y las cuentas pasan por `Date.UTC`, nunca por la hora local del navegador.
+- **Las categorías son datos, no código** (`calendar_categories`): nombre, color (una clave de
+  la paleta o un hex), estilo (`solido`, `punteado`, `contorno`, `texto`, `numero`), si no se
+  trabaja y si la usan los feriados nacionales (una sola, por índice único: la app suelta la
+  anterior antes de marcar la nueva). Cómo se pinta lo resuelve `.cat` + `data-estilo` en
+  `globals.css` a partir de `--cat`, que arma `pintura()` en `categorias.ts`; a un color propio
+  se le corrige el texto con `light-dark()` para que pase AA en los dos temas. Una fecha apunta a
+  su categoría con una foránea compuesta `(category_id, user_id)` y sin cascada: borrar una
+  categoría con fechas falla, así que la app primero las mueve o las borra.
+- En la compu, el mes con nombres cortados con "…" se ensancha al pasar el mouse
+  (`use-ensanchar.ts`, cuentas en `ancho.ts`). Por eso la grilla va en dos semestres: con 6 + 6
+  cada uno es su grilla y se mueve solo su fila; con 12 en fila son `display: contents`. Las
+  columnas son siempre `minmax(0, Nfr)` para que `grid-template-columns` interpole.
 - El `id` de un evento nuevo lo genera el cliente: así la barra optimista y la fila que
   vuelve de la base son la misma y no sale una para entrar la otra.
 - Son 365 botones: `MonthColumn` y cada fila están memorizadas y las filas se comparan por
