@@ -79,9 +79,11 @@ export type Barra = {
   /** Ya terminó. */
   pasada: boolean;
   /**
-   * En qué filas, contando desde la primera de la barra, se escribe su nombre:
-   * en todas, como cada celda de la planilla, menos las que tapa una barra de
-   * adentro. "Vacaciones Chile" no se repite debajo de "Santiago Chile".
+   * En qué filas, contando desde la primera de la barra, se lee su nombre en
+   * reposo: en todas, como cada celda de la planilla, menos las que tapa una
+   * barra de adentro. "Vacaciones Chile" no se repite debajo de "Santiago
+   * Chile". Las tapadas se leen con el mouse encima del mes, cuando lo de
+   * adentro se corre a un costado (`abrirMes` en ancho.ts).
    */
   conTexto: number[];
 };

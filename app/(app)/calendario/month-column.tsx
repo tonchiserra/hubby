@@ -5,6 +5,7 @@ import { merge, type Entry } from "@/components/hubby/presence";
 import { cn } from "@/lib/utils";
 import { capitalizar, fechaLarga } from "./fechas";
 import { pintura } from "./categorias";
+import { CARRIL_MAXIMO, lugarAlCostado, sangria } from "./ancho";
 import type { Barra, Dia, Mes } from "./grilla";
 
 /**
@@ -26,8 +27,9 @@ import type { Barra, Dia, Mes } from "./grilla";
  * pintar el año entero por cada fila; así se pinta solo el mes del rango.
  * Por eso el padre le pasa `foco` y `tramo` solo si caen en este mes.
  *
- * Avisa cuando el mouse entra y sale para que el padre ensanche la columna si
- * tiene nombres cortados: el ancho es de la grilla, no de la columna.
+ * Avisa cuando el mouse entra y sale para que el padre la abra: ensanchar es
+ * cosa de la grilla, no de la columna, y para saber cuánto hay que medirla
+ * entera. Abierta, recibe dónde va cada barra en `abierto`.
  */
 export const MonthColumn = memo(function MonthColumn({
   mes,
@@ -35,6 +37,7 @@ export const MonthColumn = memo(function MonthColumn({
   actual,
   foco,
   tramo,
+  abierto,
   onDia,
   onPointerDownDia,
   onPointerEnterDia,
@@ -50,11 +53,16 @@ export const MonthColumn = memo(function MonthColumn({
   foco: string | null;
   /** Las filas de este mes que caen en el rango que se marca con el mouse. */
   tramo: Tramo | null;
+  /**
+   * El mouse está encima: dónde empieza cada barra, ya corrida para que se
+   * lea lo que tapa. Null en reposo.
+   */
+  abierto: Readonly<Record<string, number>> | null;
   onDia: (fecha: string) => void;
   onPointerDownDia: (fecha: string, e: React.PointerEvent) => void;
   onPointerEnterDia: (fecha: string) => void;
   /** El mouse entró al mes: le pasa la columna para que se mida. */
-  onEntrar: (mes: number, columna: HTMLElement) => void;
+  onEntrar: (mes: Mes, columna: HTMLElement) => void;
   onSalir: () => void;
 }) {
   const [barras, quitarBarra] = useBarrasConSalida(mes.barras);
@@ -62,10 +70,11 @@ export const MonthColumn = memo(function MonthColumn({
   return (
     <section
       data-activo={activo || undefined}
+      data-abierto={abierto ? "" : undefined}
       aria-label={`${mes.nombre}${actual ? ", el mes de hoy" : ""}`}
       // Solo el mouse: en el teléfono un toque también "entra", y ahí se ve un
       // mes por vez a todo el ancho.
-      onPointerEnter={(e) => e.pointerType === "mouse" && onEntrar(mes.mes, e.currentTarget)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && onEntrar(mes, e.currentTarget)}
       onPointerLeave={(e) => e.pointerType === "mouse" && onSalir()}
       className={cn(
         "mes bg-card border-line overflow-hidden rounded-lg border",
@@ -97,12 +106,15 @@ export const MonthColumn = memo(function MonthColumn({
 
         <div
           aria-hidden
+          data-capa
           className="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--num)+var(--letra))]"
         >
           {barras.map((e) => (
             <BarraVertical
               key={e.key}
               barra={e.item}
+              izquierda={abierto?.[e.key] ?? sangria(e.item.carril)}
+              lugar={abierto ? lugarAlCostado(e.item, mes.barras, abierto) : null}
               entrando={e.entering}
               saliendo={e.leaving}
               onSalio={quitarBarra}
@@ -284,20 +296,30 @@ function mismaFila(a: DiaFilaProps, b: DiaFilaProps): boolean {
  * El nombre va en cada día, como en cada celda de la planilla: un viaje de
  * diez días dice "Bariloche" diez veces, y cualquier día que se mire dice qué
  * es sin subir a buscar el comienzo.
+ *
+ * En los días que le tapa una de adentro el nombre también está, pero no se
+ * ve: aparece cuando el mes se abre y la de adentro se corre a un costado.
  */
 function BarraVertical({
   barra,
+  izquierda,
+  lugar,
   entrando,
   saliendo,
   onSalio,
 }: {
   barra: Barra;
+  /** Dónde empieza: su sangría en reposo, corrida con el mes abierto. */
+  izquierda: number;
+  /** Con el mes abierto, el ancho del nombre en cada día que tapa una de adentro. */
+  lugar: Map<number, number> | null;
   entrando: boolean;
   saliendo: boolean;
   onSalio: (key: string) => void;
 }) {
-  const { evento, estilo, color, fila, dias, sigueArriba, sigueAbajo, conTexto } = barra;
-  const carril = Math.min(barra.carril, 3);
+  const { key, evento, estilo, color, fila, dias, sigueArriba, sigueAbajo } = barra;
+  const carril = Math.min(barra.carril, CARRIL_MAXIMO);
+  const aLaVista = new Set(barra.conTexto);
   // Un respiro arriba y abajo para que dos planes seguidos no se peguen, y uno
   // más por carril para que lo de adentro se lea como de adentro.
   const margen = 2 + carril;
@@ -331,27 +353,37 @@ function BarraVertical({
         ...pintura(color),
         top: `calc(var(--fila) * ${fila} + ${arriba}px)`,
         height: `calc(var(--fila) * ${dias} - ${arriba + abajo}px)`,
-        left: `${3 + carril * 5}px`,
-        right: `${3 + carril * 5}px`,
+        left: `${izquierda}px`,
+        right: `${sangria(carril)}px`,
       }}
     >
-      {conTexto.map((i) => (
-        <span
-          key={i}
-          className="absolute inset-x-0 flex h-(--fila) items-center px-2.5 md:px-1.5"
-          style={{ top: `calc(var(--fila) * ${i} - ${corrimiento}px)` }}
-        >
+      {Array.from({ length: dias }, (_, i) => {
+        const tapado = !aLaVista.has(i);
+        const ancho = tapado ? lugar?.get(i) : undefined;
+        return (
           <span
-            // Lo mide el padre para saber cuánto ensanchar el mes al pasar el
-            // mouse. En la compu, una línea por día; en el teléfono la fila
-            // es más alta y entran dos.
-            data-recorte
-            className="min-w-0 flex-1 truncate max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words"
+            key={i}
+            data-tapado={tapado || undefined}
+            className="absolute inset-x-0 flex h-(--fila) items-center px-2.5 md:px-1.5"
+            style={{
+              top: `calc(var(--fila) * ${i} - ${corrimiento}px)`,
+              // Termina donde empieza la de adentro: si el mes no llegó a
+              // abrirse lo suficiente, se corta con "…" y no por debajo.
+              ...(ancho !== undefined && { right: "auto", width: `${ancho}px` }),
+            }}
           >
-            {evento.title}
+            <span
+              // El padre mide el primero para saber cuánto abrir el mes al
+              // pasar el mouse. En la compu, una línea por día; en el teléfono
+              // la fila es más alta y entran dos.
+              data-nombre={i === 0 ? key : undefined}
+              className="min-w-0 flex-1 truncate max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words"
+            >
+              {evento.title}
+            </span>
           </span>
-        </span>
-      ))}
+        );
+      })}
     </div>
   );
 }

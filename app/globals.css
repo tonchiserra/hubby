@@ -647,6 +647,17 @@
   }
 }
 
+/* El nombre de una barra en los días que le tapa una de adentro. En reposo no
+   se ve; con el mouse encima del mes la de adentro se corre a un costado (es
+   una transición de `left`, arriba) y el nombre aparece en el lugar que deja. */
+.barra [data-tapado] {
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-out-kit);
+}
+.mes[data-abierto] .barra [data-tapado] {
+  opacity: 1;
+}
+
 /* En el teléfono se ve un mes por vez: el que entra llega desde el lado hacia
    el que se avanzó. Vuelve a correr solo porque el mes pasa de display:none a
    visible; en escritorio están todos a la vista y no se anima nada. */

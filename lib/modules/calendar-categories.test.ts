@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { columnas, pesoParaAncho } from "@/app/(app)/calendario/ancho";
+import {
+  abrirMes,
+  anchoParaLeer,
+  columnas,
+  lugarAlCostado,
+  pesoParaAncho,
+  sangria,
+  type Plano,
+} from "@/app/(app)/calendario/ancho";
 import {
   CATEGORIAS_INICIALES,
   PALETA,
@@ -114,5 +122,84 @@ describe("el mes que se ensancha", () => {
     );
     // El mes ensanchado es de la otra mitad: esta queda igual.
     expect(columnas(0, 2, { mes: 7, peso: 2 })).toBe("minmax(0,1fr) minmax(0,1fr)");
+  });
+});
+
+describe("el mes abierto", () => {
+  const barra = (key: string, fila: number, dias: number, carril: number): Plano => ({
+    key,
+    fila,
+    dias,
+    carril,
+  });
+
+  // Un cumpleaños y una cena el mismo día: en reposo la cena tapa entero al
+  // cumpleaños. Los nombres miden 80 y 90 con su relleno.
+  const cumple = barra("cumple", 4, 1, 0);
+  const cena = barra("cena", 4, 1, 1);
+  const nombres = new Map([
+    ["cumple", 80],
+    ["cena", 90],
+  ]);
+
+  it("lo de adentro se corre hasta después del nombre de lo de afuera", () => {
+    expect(abrirMes([cumple, cena], nombres)).toEqual({
+      cumple: sangria(0),
+      // El borde de afuera y su nombre entero.
+      cena: sangria(0) + 1 + 80,
+    });
+  });
+
+  it("lo que no se pisa con nada no se mueve", () => {
+    const sola = barra("sola", 20, 3, 1);
+    expect(abrirMes([cumple, cena, sola], nombres).sola).toBe(sangria(1));
+  });
+
+  it("con tres carriles, cada uno después del de afuera", () => {
+    const viaje = barra("viaje", 0, 10, 0);
+    const esqui = barra("esqui", 2, 3, 1);
+    const cerro = barra("cerro", 3, 1, 2);
+    const medidas = new Map([
+      ["viaje", 100],
+      ["esqui", 40],
+      ["cerro", 60],
+    ]);
+    const x = abrirMes([cerro, viaje, esqui], medidas);
+    expect(x.esqui).toBe(x.viaje + 1 + 100);
+    expect(x.cerro).toBe(x.esqui + 1 + 40);
+  });
+
+  it("pide el ancho de capa para leer todo, el de adentro incluido", () => {
+    const x = abrirMes([cumple, cena], nombres);
+    // La cena termina con su borde, su nombre y su sangría del otro lado.
+    expect(anchoParaLeer([cumple, cena], nombres, x)).toBe(x.cena + 2 + 90 + sangria(1));
+  });
+
+  it("si entra, cada uno va donde pide", () => {
+    const pedido = abrirMes([cumple, cena], nombres);
+    const capa = anchoParaLeer([cumple, cena], nombres, pedido);
+    expect(abrirMes([cumple, cena], nombres, capa)).toEqual(pedido);
+  });
+
+  it("un nombre de afuera larguísimo no deja sin lugar al de adentro", () => {
+    const largo = new Map([
+      ["cumple", 900],
+      ["cena", 90],
+    ]);
+    // La capa no llega: la cena arranca a la mitad y el cumpleaños se corta ahí.
+    expect(abrirMes([cumple, cena], largo, 200).cena).toBe(100);
+  });
+
+  it("el nombre tapado llega hasta donde empieza lo de adentro, solo en los días que comparten", () => {
+    const viaje = barra("viaje", 0, 10, 0);
+    const parada = barra("parada", 2, 3, 1);
+    const x = { viaje: 3, parada: 104 };
+    expect([...lugarAlCostado(viaje, [viaje, parada], x)]).toEqual([
+      [2, 100],
+      [3, 100],
+      [4, 100],
+    ]);
+    // Lo de adentro no tiene nada encima.
+    expect(lugarAlCostado(parada, [viaje, parada], x).size).toBe(0);
   });
 });

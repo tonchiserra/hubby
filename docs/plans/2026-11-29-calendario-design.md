@@ -35,7 +35,8 @@ lo destructivo, por eso el feriado no es rosa.
 - **Un evento es un rango de días** (`starts_on`, `ends_on`, inclusivos) y se dibuja como una
   barra vertical que ocupa sus filas, con el nombre en cada día, como en cada celda de la
   planilla (primero iba una sola vez arriba; se cambió a pedido: cualquier día que se mire tiene
-  que decir qué es). Donde una barra de adentro tapa a la de afuera, la de afuera no lo escribe.
+  que decir qué es). Donde una barra de adentro tapa a la de afuera, la de afuera no lo escribe;
+  con el mouse encima del mes sí (ver "El mes que se abre", abajo).
 - **Los planes que se pisan se anidan.** En la planilla "Viña del Mar" borraba un día de
   "Santiago Chile". Acá lo que empieza antes (o, si empiezan juntos, lo más largo) va afuera y
   lo demás adentro: "Vacaciones Chile" › "Santiago Chile" › "Viña del Mar". Los carriles se
@@ -83,6 +84,17 @@ poder leer los nombres que la columna corta con "…".
   lo justo para verlo entero, y los demás se angostan; con 6 + 6 se mueve solo su fila. El ancho
   se calcula con `scrollWidth`: con el nombre en cada día, todo lo que se corta en la compu es de
   una línea. Ningún mes queda por debajo del 60% de su ancho. Mientras se marca un rango arrastrando no se mueve nada.
+- **El mes que se abre.** Pedido después: un día con dos fechas, al pasar el mouse, tiene que
+  decir las dos. En reposo la de adentro tapa el nombre de la de afuera (un cumpleaños y una cena
+  el mismo día se veían como la cena sola). Con el mouse encima, la de adentro se corre a la
+  derecha lo justo para que el nombre de la de afuera se lea a su izquierda, con tres niveles
+  igual, y el mes se ensancha para que entren todos. Se eligió correr las barras y no un globo
+  por día: es el mismo gesto que ya leía lo cortado, y se lee el mes entero de una. Si un nombre
+  de afuera es larguísimo y el mes no llega, cada carril arranca como mucho donde le deja una
+  parte igual a cada uno (la mitad con dos) y lo que no entra se corta con "…". Las cuentas son
+  puras (`abrirMes`, `anchoParaLeer`, `lugarAlCostado` en `ancho.ts`); los nombres se miden con
+  un `Range`, porque `scrollWidth` redondea y medio píxel de menos ya trae el "…". En el teléfono
+  no hay mouse: tocar el día sigue mostrando la lista.
 
 ## Pendiente
 

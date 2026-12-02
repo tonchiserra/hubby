@@ -211,7 +211,7 @@ export function Calendario({
     if (arrastrando.current) setRango((r) => (r ? { ...r, hasta: f } : r));
   }, []);
 
-  // --- El mes que se ensancha para leer lo cortado ---------------------
+  // --- El mes que se abre para leer lo cortado y lo tapado -------------
   const { ancho, entrar, salir } = useEnsanchar(arrastrando);
 
   const seleccion = rango
@@ -427,6 +427,7 @@ export function Calendario({
                 actual={anio === anioHoy && m.mes === mesHoy}
                 foco={foco.slice(5, 7) === m.dias[0].fecha.slice(5, 7) ? foco : null}
                 tramo={tramoSeleccionado(m, seleccion)}
+                abierto={ancho?.mes === m.mes ? ancho.izquierdas : null}
                 onDia={abrirDia}
                 onPointerDownDia={empezarRango}
                 onPointerEnterDia={extenderRango}

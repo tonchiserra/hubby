@@ -125,8 +125,10 @@ de Auth.
   se le corrige el texto con `light-dark()` para que pase AA en los dos temas. Una fecha apunta a
   su categoría con una foránea compuesta `(category_id, user_id)` y sin cascada: borrar una
   categoría con fechas falla, así que la app primero las mueve o las borra.
-- En la compu, el mes con nombres cortados con "…" se ensancha al pasar el mouse
-  (`use-ensanchar.ts`, cuentas en `ancho.ts`). Por eso la grilla va en dos semestres: con 6 + 6
+- En la compu, el mes se abre al pasar el mouse (`use-ensanchar.ts`, cuentas en `ancho.ts`): se
+  ensancha para los nombres cortados con "…" y lo de adentro se corre a un costado para que se lea
+  lo de afuera que tapaba. Las barras se ubican con `left` en px desde `sangria()`; no tocar sus
+  medidas a mano, que el mes abierto cuenta con ellas. La grilla va en dos semestres: con 6 + 6
   cada uno es su grilla y se mueve solo su fila; con 12 en fila son `display: contents`. Las
   columnas son siempre `minmax(0, Nfr)` para que `grid-template-columns` interpole.
 - El `id` de un evento nuevo lo genera el cliente: así la barra optimista y la fila que
